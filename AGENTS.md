@@ -165,7 +165,13 @@ patient audit list (`GET api/me/audit`): own rows only by the affected patient, 
 50 with `400` for invalid paging, identifiers/action/entity/time/IP only, no self-audit on the list read, exactly one
 row per medical read/write, and an immutability proof against SQL Server (FR-PRV-02, FR-PRV-03, NFR-PRI-03,
 NFR-PRI-05). The MP-47 tests add the upload type and size boundaries, the private-storage and audit proofs, and the
-record-scope refusal matrix. `AccountAuthorizationMatrixTests` is the accounts counterpart of that matrix: one table
+record-scope refusal matrix. MP-69 chains the whole Must-have flow in one HTTP test
+(`EndToEndBookingVisitRecordAuditTests`): an administrator creates the clinic, doctor and staff, the patient
+self-registers, staff create the slot, and the patient books, staff check in, the doctor starts the visit and the
+patient approves, the doctor writes a diagnosis and prescription, reads the history, completes the visit and the
+patient ends the grant, with the real history endpoint answering `403` afterwards, exactly seven audit rows, and the
+start-visit-to-first-read latency asserted under the NFR-PRF-03 thirty-second budget.
+`AccountAuthorizationMatrixTests` is the accounts counterpart of that matrix: one table
 lists every Auth, Admin and self-service action with the roles allowed to call it, a route-inventory test fails when a
 new action has no row, and each protected row gets a no-token `401` with its Bearer challenge, a garbage-token `401`, a
 wrong-role `403` and a positive case for the allowed role, while the six anonymous Auth endpoints are called with a
