@@ -60,7 +60,8 @@ The partition is in-memory and per instance, which ADR-0007 decision 4 records a
 limitation. Behind more than one instance, each replica enforces its own window. The residual growth dimension is the
 number of distinct client addresses: sharding bounds what one address can create, while an attacker who rotates source
 addresses is the same caller who defeats every IP-keyed limit in ADR-0007 decision 2, which is why the forwarded-header
-trust list below matters.
+trust list below matters. The proposed scale-out checklist is in
+[`load-balancer-scale-out.md`](load-balancer-scale-out.md); it is a design note, not an accepted decision.
 
 One honest consequence of the default numbers: the login budget (5) and the lockout threshold (5) coincide, so the
 sixth attempt from the same email and address is a `429` and never reaches Identity to be recorded or answered as a
