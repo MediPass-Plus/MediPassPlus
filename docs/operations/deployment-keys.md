@@ -119,6 +119,25 @@ and validated at startup, so a half-configured sender never reaches a request:
 | `Smtp:Port` outside 1–65535 or `Smtp:TimeoutSeconds` outside 1–120 | Startup fails in every environment |
 | The SMTP server refuses a message or does not answer within `Smtp:TimeoutSeconds` | The request still answers `202`; the failure line carries the exception type and the SMTP status code only |
 
+## Docker Compose demo
+
+The optional local stack in [`docker.md`](docker.md) passes the same settings as container environment variables and
+mounts the durable directories as named volumes:
+
+| Setting | Compose value | Volume |
+|---|---|---|
+| `DataProtection__KeysPath` | `/var/medipass/keys` | `medipass-keys` |
+| `Reports__Storage__RootPath` | `/var/medipass/reports` | `medipass-reports` |
+| `ConnectionStrings__DefaultConnection` | `Server=sqlserver,1433;Database=MediPassPlus;...` | `mssql-data` |
+| `Jwt__SecretKey` | `${JWT_SECRET_KEY}` from `.env` | none |
+| `AccessCode__HmacKey` | `${ACCESS_CODE_HMAC_KEY}` from `.env` | none |
+| `Seed__DemoPassword` | `${DEMO_PASSWORD}` from `.env` | none |
+
+`.env` is ignored by Git and `.env.example` carries empty placeholders. The compose file uses
+`ASPNETCORE_ENVIRONMENT=Development`, so the demo seeder runs and Swagger is exposed; it is not a production
+deployment. `docker compose down -v` deletes all three volumes, including the key ring: the next start creates a new
+ring and cannot read diagnosis rows written under the old one. Back up `mssql-data` and `medipass-keys` together.
+
 ## Deployment checklist
 
 - [ ] `DataProtection:KeysPath` points at a persistent, mounted, access-restricted directory outside the image.

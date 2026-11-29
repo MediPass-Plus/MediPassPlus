@@ -76,6 +76,7 @@ secrets.json
 *.pem
 *.key
 .env.*
+!.env.example
 
 # Uploaded files and local data (never commit patient or test files)
 uploads/

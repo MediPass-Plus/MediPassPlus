@@ -1,0 +1,82 @@
+name: medipass
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Apple Silicon: the SQL Server image is amd64-only. Uncomment the next line on an M-series Mac.
+    # platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      # The 2022 image ships sqlcmd under mssql-tools18; keep the 2019 path as a fallback.
+      test:
+        [
+          "CMD-SHELL",
+          "if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then SQLCMD=/opt/mssql-tools18/bin/sqlcmd; else SQLCMD=/opt/mssql-tools/bin/sqlcmd; fi; $$SQLCMD -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=MediPassPlus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      Jwt__SecretKey: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      AccessCode__HmacKey: "${ACCESS_CODE_HMAC_KEY:?Set ACCESS_CODE_HMAC_KEY in .env}"
+      DataProtection__KeysPath: /var/medipass/keys
+      Reports__Storage__RootPath: /var/medipass/reports
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      # Development is the local demo profile: Swagger is exposed and the demo seeder runs. It is not a
+      # production configuration; see docs/operations/docker.md.
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=MediPassPlus;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False"
+      Jwt__SecretKey: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      Jwt__Issuer: MediPassPlus
+      Jwt__Audience: MediPassPlus.Client
+      AccessCode__HmacKey: "${ACCESS_CODE_HMAC_KEY:?Set ACCESS_CODE_HMAC_KEY in .env}"
+      DataProtection__KeysPath: /var/medipass/keys
+      Reports__Storage__RootPath: /var/medipass/reports
+      Seed__DemoPassword: "${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}"
+      Cors__AllowedOrigins__0: "${FRONTEND_ORIGIN:-http://localhost:4200}"
+    ports:
+      - "${API_PORT:-5114}:8080"
+    volumes:
+      - medipass-keys:/var/medipass/keys
+      - medipass-reports:/var/medipass/reports
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  mssql-data:
+  medipass-keys:
+  medipass-reports:

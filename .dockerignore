@@ -1,0 +1,34 @@
+# Keep the build context to the API and its project references.
+.git
+.gitignore
+.gitattributes
+.github
+.vs
+.vscode
+.idea
+
+**/bin
+**/obj
+**/TestResults
+artifacts
+
+tests
+frontend
+docs
+Documentations
+Diagrams
+scripts
+
+AGENTS.md
+CONTRIBUTING.md
+README.md
+*.slnx
+*.binlog
+
+# Secrets and local environment files never enter an image.
+.env
+.env.*
+*.user
+*.pfx
+*.pem
+*.key
