@@ -418,7 +418,7 @@ public sealed class EndToEndBookingVisitRecordAuditTests : IClassFixture<MediPas
         using var client = _factory.CreateClient();
         using var response = await client.PostAsJsonAsync(
             "/api/Auth/login",
-            new LoginDto(email, Password, "mp-69-integration-test"));
+            new LoginDto(email, Password));
 
         var body = await response.Content.ReadAsStringAsync();
         Assert.True(
