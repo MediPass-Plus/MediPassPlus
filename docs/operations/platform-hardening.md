@@ -210,7 +210,24 @@ closes the one place that disagreed with it.
 - Never log a secret, a code, a token, a password or a body. The logging contract is
   `docs/development/logging.md`.
 
-## 7. Review checklist
+## 7. Docker Compose demo
+
+The optional local stack is documented in [`docker.md`](docker.md). Its edge choices are deliberate:
+
+- Only the API is published, on `${API_PORT:-5114}`. SQL Server is reachable only on the compose network, so the SA
+  account is not exposed to the host.
+- The API runs as the non-root `app` user and the image contains no secret; `.env` is gitignored and `.env.example`
+  has empty placeholders.
+- `ASPNETCORE_ENVIRONMENT=Development` exposes Swagger and runs the demo seeder. HSTS is therefore off and the console
+  formatter is the readable one. This is a demo profile, not a production configuration.
+- CORS still allows exactly one origin, `FRONTEND_ORIGIN`, with no wildcard.
+- Forwarded headers stay disabled because there is no proxy. If nginx is added, set
+  `ForwardedHeaders__Enabled=true` and list the proxy in `KnownProxies`; otherwise every IP-keyed limit sees the
+  proxy's address.
+- The rate limiter is in-memory per API instance. The compose stack runs one instance; a second instance would double
+  every budget. Scale-out needs a shared limiter, shared key/report storage and one seeder.
+
+## 8. Review checklist
 
 - [ ] `RateLimiting:Login` is set to an approved value for the environment, and the environment is not relying on the
       default by accident.

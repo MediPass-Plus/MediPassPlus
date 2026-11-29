@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+
+# One-shot migration runner. The application deliberately never calls Database.Migrate() or EnsureCreated();
+# this container applies the migrations once, before the API starts (AGENTS.md section 4).
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS migrate
+WORKDIR /src
+
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    PATH="$PATH:/root/.dotnet/tools"
+
+# Keep the tool on the same patch line as Microsoft.EntityFrameworkCore.Design in the API project.
+RUN dotnet tool install --global dotnet-ef --version 10.0.13
+
+COPY global.json ./
+COPY src/MediPassPlus.Domain/MediPassPlus.Domain.csproj src/MediPassPlus.Domain/
+COPY src/MediPassPlus.Application/MediPassPlus.Application.csproj src/MediPassPlus.Application/
+COPY src/MediPassPlus.Infrastructure/MediPassPlus.Infrastructure.csproj src/MediPassPlus.Infrastructure/
+COPY src/MediPassPlus.Api/MediPassPlus.Api.csproj src/MediPassPlus.Api/
+RUN dotnet restore src/MediPassPlus.Api/MediPassPlus.Api.csproj
+
+COPY src/ src/
+RUN dotnet build src/MediPassPlus.Api/MediPassPlus.Api.csproj --configuration Release --no-restore \
+    && mkdir -p /var/medipass/keys /var/medipass/reports
+
+ENTRYPOINT ["dotnet", "ef", "database", "update", \
+    "--project", "src/MediPassPlus.Infrastructure", \
+    "--startup-project", "src/MediPassPlus.Api", \
+    "--configuration", "Release", \
+    "--no-build"]
