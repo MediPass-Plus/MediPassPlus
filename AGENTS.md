@@ -324,6 +324,14 @@ only the user-role, appointment and clinic tables, so no diagnosis, prescription
 the response carries no patient identifier. `AdminDashboardController` is listed under `NonMedicalControllers` in
 `StaffAdminRefusalTests`. No package was added and no migration was needed.
 
+The optional Docker Compose demo stack packages the API, a one-shot EF Core migration runner and SQL Server.
+`docker compose up --build` reads the secrets from `.env`, waits for SQL Server, applies every migration in the
+`migrate` service, then starts the API as the non-root `app` user with the Data Protection ring and report storage on
+named volumes. The compose profile is Development on purpose: Swagger is exposed and the synthetic demo seeder runs.
+It is a local demo, not a production deployment; the frontend is not part of the stack, SQL Server is not published to
+the host, and the in-memory rate limiter means one API instance. The runbook, volume/backup rules and the scale-out
+constraints are in `docs/operations/docker.md`.
+
 Installed dependencies include Identity, JWT bearer, FluentValidation and the shared ProblemDetails pipeline;
 Swashbuckle generates the Swagger document and UI. MP-97 adds QRCoder, ZXing.Net,
 ZXing.Net.Bindings.ImageSharp.V3 and SixLabors.ImageSharp to Infrastructure. Serilog is not installed; the platform
