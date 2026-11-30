@@ -60,6 +60,8 @@ public sealed class StaffAdminRefusalTests : IClassFixture<MediPassApiFactory>
         [
             ("POST", "/api/appointments/1/diagnoses", """{"description":"x"}"""),
             ("POST", $"/api/diagnoses/{AnyGuid}/prescriptions", """{"medicineName":"x","dosage":"1"}"""),
+            ("POST", $"/api/records/{AnyGuid}/reports", null),
+            ("GET", $"/api/reports/{AnyGuid}", null),
             ("GET", "/api/appointments/1/history", null),
             ("GET", "/api/me/history", null),
             ("GET", "/api/me/appointments", null),
