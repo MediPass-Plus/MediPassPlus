@@ -127,6 +127,24 @@ public sealed class ReportDownloadEndpointTests : IClassFixture<MediPassApiFacto
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    /// A report row whose stored name is not a plain file name is a corrupted row. The endpoint answers exactly like a
+    /// missing file, writes no audit row, and never resolves the name against the storage root (FR-PRV-05,
+    /// NFR-PRI-01, ADR-0015 decision 6).
+    /// </summary>
+    [Fact]
+    public async Task Download_WhenTheStoredNameIsCorrupted_ReturnsNotFoundWithoutAudit()
+    {
+        var scenario = await _factory.CreateDiagnosisWriteScenarioAsync();
+        var report = await SeedReportWithStoredNameAsync(scenario, "../escape.pdf");
+        using var client = _factory.CreateAuthenticatedClient(scenario.Visit.PatientUser);
+
+        using var response = await client.GetAsync($"/api/reports/{report.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertNoDownloadAuditAsync(report.Id);
+    }
+
     [Fact]
     public async Task Download_WhenAnotherPatientOwnsTheReport_ReturnsNotFound()
     {
@@ -224,6 +242,24 @@ public sealed class ReportDownloadEndpointTests : IClassFixture<MediPassApiFacto
             storedFileName,
             contentType,
             content.LongLength,
+            DateTime.UtcNow);
+        db.Reports.Add(report);
+        await db.SaveChangesAsync();
+
+        return report;
+    }
+
+    private async Task<Report> SeedReportWithStoredNameAsync(
+        DiagnosisWriteScenario scenario,
+        string storedFileName)
+    {
+        await using var db = _factory.CreateDbContext();
+        var report = Report.Create(
+            scenario.Record.Id,
+            scenario.Visit.PatientUser.Id,
+            storedFileName,
+            ReportFileValidator.PdfContentType,
+            128,
             DateTime.UtcNow);
         db.Reports.Add(report);
         await db.SaveChangesAsync();

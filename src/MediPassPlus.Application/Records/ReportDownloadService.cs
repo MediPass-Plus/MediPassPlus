@@ -70,18 +70,29 @@ public sealed class ReportDownloadService : IReportDownloadService
             return ReportDownloadResult.Denied(ReportDownloadFailure.NotFound);
         }
 
-        Stream? stream = null;
+        Stream? stream;
 
         try
         {
             stream = await _storage.OpenReadAsync(scope.StoredFileName, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            // A stored name that is not a plain file name means the report row is corrupted. The storage refuses to
+            // resolve such a name, and the request is answered exactly like a missing file: same refusal, no audit
+            // row, and the private root is never resolved against a corrupted name (FR-PRV-05, NFR-PRI-01,
+            // ADR-0015 decision 6).
+            return ReportDownloadResult.Denied(ReportDownloadFailure.NotFound);
+        }
 
-            if (stream is null)
-            {
-                // The row exists but the file does not: treat as unavailable without revealing which is the case.
-                return ReportDownloadResult.Denied(ReportDownloadFailure.NotFound);
-            }
+        if (stream is null)
+        {
+            // The row exists but the file does not: treat as unavailable without revealing which is the case.
+            return ReportDownloadResult.Denied(ReportDownloadFailure.NotFound);
+        }
 
+        try
+        {
             // The audit row is written before the content leaves the service, so a downloaded file always has its row
             // (FR-PRV-02, ADR-0004).
             await _auditWriter.WriteAsync(
@@ -99,11 +110,7 @@ public sealed class ReportDownloadService : IReportDownloadService
         }
         catch
         {
-            if (stream is not null)
-            {
-                await stream.DisposeAsync();
-            }
-
+            await stream.DisposeAsync();
             throw;
         }
     }
