@@ -134,6 +134,44 @@ public sealed class RecordHistoryEndpointTests : IClassFixture<MediPassApiFactor
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    /// Every refusal shape answers with the generic problem document and never with clinical text (FR-PRV-01,
+    /// NFR-PRI-01, NFR-SEC-10).
+    /// </summary>
+    /// <param name="refusal">The refusal shape under test.</param>
+    [Theory]
+    [InlineData("no-grant")]
+    [InlineData("expired")]
+    [InlineData("ended")]
+    public async Task DoctorHistory_WhenRefused_NeverReturnsClinicalText(string refusal)
+    {
+        var scenario = refusal switch
+        {
+            "no-grant" => await _factory.CreateRecordHistoryScenarioAsync(includeActiveGrant: false),
+            "expired" => await _factory.CreateRecordHistoryScenarioAsync(
+                grantedAtUtc: DateTime.UtcNow.AddHours(-3)),
+            _ => await _factory.CreateRecordHistoryScenarioAsync()
+        };
+
+        if (refusal == "ended")
+        {
+            await EndGrantAsync(scenario);
+        }
+
+        using var client = _factory.CreateAuthenticatedClient(scenario.Visit.DoctorUser);
+
+        using var response = await client.GetAsync(
+            $"/api/appointments/{scenario.Visit.Appointment.Id}/history");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(MediPassApiFactory.HistoryDiagnosisPrefix, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(MediPassApiFactory.HistoryMedicinePrefix, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(MediPassApiFactory.HistoryDosagePrefix, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(MediPassApiFactory.HistoryNotesPrefix, body, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task DoctorHistory_ForAnotherDoctorsAppointment_ReturnsForbidden()
     {
