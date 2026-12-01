@@ -183,6 +183,26 @@ public class ReportDownloadServiceTests
     }
 
     [Fact]
+    public async Task DownloadAsync_WhenTheStoredNameIsCorrupted_ReturnsNotFoundWithoutAudit()
+    {
+        // A corrupted report row must fail like a missing file, not surface as a server error, so the refusal never
+        // tells the caller which of the two is true (FR-PRV-05, NFR-PRI-01, ADR-0015).
+        var harness = new Harness();
+        harness.Storage.CorruptName = true;
+
+        using var result = await harness.Service.DownloadAsync(
+            ReportId,
+            PatientId,
+            ReportUploaderRole.Patient,
+            IpAddress);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ReportDownloadFailure.NotFound, result.Failure);
+        Assert.True(harness.Storage.WasOpenCalled);
+        Assert.Empty(harness.Audit.AddedEntries);
+    }
+
+    [Fact]
     public async Task DownloadAsync_WhenAuditWriteFails_DisposesTheStreamAndRethrows()
     {
         var harness = new Harness();
@@ -353,6 +373,8 @@ public class ReportDownloadServiceTests
     {
         public bool Missing { get; set; }
 
+        public bool CorruptName { get; set; }
+
         public bool WasOpenCalled { get; private set; }
 
         public string? LastOpenedName { get; private set; }
@@ -372,6 +394,14 @@ public class ReportDownloadServiceTests
         {
             WasOpenCalled = true;
             LastOpenedName = storedFileName;
+
+            if (CorruptName)
+            {
+                // The real storage refuses to resolve a name that is not a plain file name.
+                throw new ArgumentException(
+                    "A stored file name is a plain file name inside the storage root.",
+                    nameof(storedFileName));
+            }
 
             if (Missing)
             {
