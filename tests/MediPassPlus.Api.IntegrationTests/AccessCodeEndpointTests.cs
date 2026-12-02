@@ -270,6 +270,58 @@ public sealed class AccessCodeEndpointTests : IClassFixture<MediPassApiFactory>
         Assert.Equal(_factory.HashAccessCode(second.Code), live.SecretHash);
     }
 
+    /// <summary>
+    /// Replaying the code a newer generation replaced is refused and creates no grant, while the replacement code
+    /// still verifies. The old secret is dead without breaking the fallback (US-22, FR-ACS-05, ADR-0001).
+    /// </summary>
+    [Fact]
+    public async Task VerifyCode_AfterTheCodeWasReplaced_RefusesTheOldCodeAndAcceptsTheNewCode()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync(accessCode: KnownCode);
+        using var patientClient = _factory.CreateAuthenticatedClient(scenario.PatientUser);
+        using var doctorClient = _factory.CreateAuthenticatedClient(scenario.DoctorUser);
+
+        using var generate = await PostGenerateAsync(patientClient, scenario.Appointment.Id);
+        Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
+        var replacement = await generate.Content.ReadFromJsonAsync<AccessCodeResponse>();
+        Assert.NotNull(replacement);
+
+        using var oldCode = await PostVerifyAsync(doctorClient, scenario.Appointment.Id, KnownCode);
+        // Only the newest code is compared, so the superseded secret is refused as an invalid entry and can never
+        // create a grant (FR-ACS-05, ADR-0001).
+        Assert.Equal(HttpStatusCode.BadRequest, oldCode.StatusCode);
+
+        await using (var db = _factory.CreateDbContext())
+        {
+            Assert.Equal(
+                0,
+                await db.AccessGrants.AsNoTracking()
+                    .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+        }
+
+        using var newCode = await PostVerifyAsync(
+            doctorClient,
+            scenario.Appointment.Id,
+            replacement.Code);
+        Assert.Equal(HttpStatusCode.OK, newCode.StatusCode);
+
+        await using var verifyDb = _factory.CreateDbContext();
+        Assert.Equal(
+            1,
+            await verifyDb.AccessGrants.AsNoTracking()
+                .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+
+        var credentials = await verifyDb.VisitAccessCredentials.AsNoTracking()
+            .Where(credential => credential.AccessRequestId == RequireRequest(scenario).Id
+                && credential.Type == VisitCredentialType.NumericCode)
+            .ToListAsync();
+        Assert.Equal(2, credentials.Count);
+        var revoked = Assert.Single(credentials, credential => credential.RevokedAtUtc is not null);
+        Assert.Null(revoked.ConsumedAtUtc);
+        var consumed = Assert.Single(credentials, credential => credential.ConsumedAtUtc is not null);
+        Assert.Null(consumed.RevokedAtUtc);
+    }
+
     /// <summary>The generation budget is a 429 with a Retry-After header.</summary>
     [Fact]
     public async Task GenerateCode_BeyondTheConfiguredLimit_ReturnsTooManyRequests()
@@ -521,6 +573,29 @@ public sealed class AccessCodeEndpointTests : IClassFixture<MediPassApiFactory>
         await using var db = _factory.CreateDbContext();
         Assert.False(await db.AccessGrants.AsNoTracking()
             .AnyAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+    }
+
+    /// <summary>
+    /// A code whose five-minute lifetime has exactly elapsed is unavailable, not accepted (FR-ACS-05, ADR-0001).
+    /// The credential timestamp is fixed at scenario creation; the test never waits on the wall clock.
+    /// </summary>
+    [Fact]
+    public async Task VerifyCode_WhenTheCodeIsExactlyFiveMinutesOld_ReturnsConflict()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync(
+            accessCode: KnownCode,
+            accessCodeCreatedAtUtc: DateTime.UtcNow.AddMinutes(-5));
+        using var client = _factory.CreateAuthenticatedClient(scenario.DoctorUser);
+
+        using var response = await PostVerifyAsync(client, scenario.Appointment.Id, KnownCode);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(
+            0,
+            await db.AccessGrants.AsNoTracking()
+                .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
     }
 
     /// <summary>A visit that is not checked in or in visit can no longer be verified into a grant.</summary>
