@@ -120,7 +120,7 @@ public sealed class AccessCodeGenerationService : IAccessCodeGenerationService
             // Save the revocations first: the filtered unique index allows only one live code per request.
             try
             {
-                await _store.SaveChangesAsync(cancellationToken);
+                await _store.SaveCredentialAsync(cancellationToken);
             }
             catch (AccessCodeConflictException)
             {
@@ -139,7 +139,7 @@ public sealed class AccessCodeGenerationService : IAccessCodeGenerationService
 
         try
         {
-            await _store.SaveChangesAsync(cancellationToken);
+            await _store.SaveCredentialAsync(cancellationToken);
         }
         catch (AccessCodeConflictException)
         {

@@ -41,10 +41,23 @@ public interface IAccessRequestDecisionStore
     /// <param name="grant">The grant to add.</param>
     void AddGrant(AccessGrant grant);
 
-    /// <summary>Commits the staged request, grant, credential and audit changes.</summary>
+    /// <summary>
+    /// Commits an approval. The store claims the appointment row for the whole unit of work, so a completion that
+    /// runs at the same time either commits first and closes the visit or runs after the grant is committed and ends
+    /// it with the visit (FR-ACS-03, FR-ACS-07, ADR-0011).
+    /// </summary>
+    /// <param name="appointmentId">The appointment whose row serializes approval against completion.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <exception cref="AccessRequestVisitNotOpenException">The visit closed before the grant could commit.</exception>
     /// <exception cref="AccessRequestDecisionConflictException">
     /// Another decision won the race or the one-grant-per-appointment guard rejected the write.
     /// </exception>
-    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task SaveApprovalAsync(int appointmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>Commits a rejection and its credential revocations.</summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <exception cref="AccessRequestDecisionConflictException">
+    /// Another decision won the race.
+    /// </exception>
+    Task SaveRejectionAsync(CancellationToken cancellationToken = default);
 }

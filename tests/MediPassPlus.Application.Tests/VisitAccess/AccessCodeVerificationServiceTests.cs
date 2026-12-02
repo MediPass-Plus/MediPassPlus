@@ -379,6 +379,26 @@ public class AccessCodeVerificationServiceTests
     }
 
     [Fact]
+    public async Task VerifyAsync_WhenTheVisitClosesBeforeTheCommit_ReturnsRequestConflict()
+    {
+        var appointment = CreateAppointment();
+        var doctor = CreateDoctor(appointment.DoctorId);
+        var request = CreatePendingRequest(appointment, doctor);
+        var credential = CreateCodeCredential(request, Code, Now.UtcDateTime.AddMinutes(-1));
+        var store = CreateStore(appointment, [request], [credential]);
+        store.VisitClosedOnVerificationSave = true;
+        var (service, _) = CreateService(appointment, store);
+
+        var result = await service.VerifyAsync(appointment.Id, doctor.UserId, Code, IpAddress);
+
+        // The end-of-decision claim refused the grant because the visit completed after the read; the visit stays
+        // closed and no grant can outlive it (FR-ACS-07, ADR-0011).
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AccessCodeVerificationFailure.RequestConflict, result.Failure);
+        Assert.Equal(1, store.SaveCount);
+    }
+
+    [Fact]
     public async Task VerifyAsync_WhenTheSameCodeIsVerifiedTwice_RefusesTheReplay()
     {
         var appointment = CreateAppointment();

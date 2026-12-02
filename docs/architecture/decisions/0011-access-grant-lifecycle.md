@@ -2,8 +2,9 @@
 
 - **Status:** Accepted (2026-11-05, module review completed by Ahmed; amended 2026-11-05 for composite scope enforcement;
   amended 2026-11-12 for code-verification approval; amended 2026-11-13 for QR scanning and the access-state read model;
-  amended 2026-11-17 for the UC-11 A1 restart interpretation)
-- **Date:** 2026-11-05 (amended 2026-11-05, amended 2026-11-12, amended 2026-11-13, amended 2026-11-17)
+  amended 2026-11-17 for the UC-11 A1 restart interpretation; amended 2026-12-02 for approval/completion serialization)
+- **Date:** 2026-11-05 (amended 2026-11-05, amended 2026-11-12, amended 2026-11-13, amended 2026-11-17,
+  amended 2026-12-02)
 - **Affects:** Visit Access module, `access.AccessRequests`/`access.AccessGrants`/`clinical.Appointments` schema,
   the future access checker, class diagram (D4)
 
@@ -112,6 +113,27 @@ with `409` (FR-ACS-11); it never reopens an approved request or reuses an ended 
 
 Record writes are unchanged: ADR-0005 already allows `InVisit`, or `Completed` while the grant is still inside its
 15-minute post-completion window (FR-ACS-07, UC-18).
+
+### Amendment 2026-12-02 — approval and completion serialize on the appointment row
+
+MP-79 closes a race that the existing concurrency tokens could not see. Approval (request, token or six-digit
+verification) inserted the grant without touching the appointment row, so completion could read "no grant" and commit
+`Completed` after the grant insert; the new grant then stayed active for up to its full two hours instead of ending 15
+minutes after completion. Neither the appointment's `Status` token nor the grant's `EndedAtUtc` token can detect that
+interleaving, because the two writes touch different rows.
+
+Both grant-creation paths and completion now take the same exclusive claim on the appointment row inside an explicit
+transaction before their changes commit. The claim is a self-update (`UPDATE ... SET Status = Status WHERE Id = ...`)
+that writes no new value but holds the row lock until commit. The first writer therefore wins: if the approval
+commits first, completion then sees the grant and ends it with the visit; if completion commits first, the approval's
+claim finds the visit no longer `CheckedIn`/`InVisit` and is refused (`409` on the request-id path and the code path,
+`410` on the token path, matching the existing closed-visit vocabulary). Completion also re-reads the appointment's
+grant under the claim and reloads once when a grant appeared after its first read, so the grace window is always
+applied to the grant that won the race.
+
+The appointment-row claim adds no column, table, status or migration. The existing concurrency tokens stay in place as
+the second line of defence: a patient end still wins against a stale completion through `EndedAtUtc`, and an
+already-answered request still loses through `AccessRequest.Status`.
 
 ## Consequences
 

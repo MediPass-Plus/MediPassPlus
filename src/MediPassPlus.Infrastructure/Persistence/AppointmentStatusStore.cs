@@ -79,7 +79,7 @@ public sealed class AppointmentStatusStore : IAppointmentStatusStore
     }
 
     /// <inheritdoc />
-    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task SaveCheckInAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -89,12 +89,85 @@ public sealed class AppointmentStatusStore : IAppointmentStatusStore
         {
             // Appointment.Status and AccessGrant.EndedAtUtc are concurrency tokens: another request checked in,
             // completed the same row, or ended the visit's grant first. The earlier write always stands.
-            var grantConflicted = exception.Entries.Any(entry => entry.Entity is AccessGrant);
-            throw new AppointmentStatusConflictException(
-                grantConflicted
-                    ? "Another request ended the visit's access grant first."
-                    : "Another request changed the appointment status first.",
-                exception);
+            throw MapConflict(exception);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task SaveCompleteAsync(int appointmentId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await VisitWriteTransaction.ExecuteAsync(
+                _context,
+                async () =>
+                {
+                    // The claim comes first and is held to commit: an approval must run either before this
+                    // completion reads the grant (and then the grant is ended with the visit) or after the visit is
+                    // completed (and then its own claim fails). Without it, an approval could insert a grant after
+                    // this completion read "no grant" and leave it active for the rest of its two-hour life
+                    // (FR-ACS-07, ADR-0011).
+                    if (!await AppointmentRowLock.TryClaimInVisitAsync(
+                        _context,
+                        appointmentId,
+                        cancellationToken))
+                    {
+                        throw new AppointmentStatusConflictException(
+                            "Another request changed the appointment status first.");
+                    }
+
+                    await ThrowIfGrantAppearedAfterLoadAsync(appointmentId, cancellationToken);
+
+                    await _context.SaveChangesAsync(cancellationToken);
+                },
+                cancellationToken);
+        }
+        catch (AppointmentStatusStaleGrantException)
+        {
+            // The snapshot predates the grant. Drop it so the retry loads the visit and its grant together.
+            _context.ChangeTracker.Clear();
+            throw;
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // Appointment.Status and AccessGrant.EndedAtUtc are concurrency tokens: another request checked in,
+            // completed the same row, or ended the visit's grant first. The earlier write always stands.
+            throw MapConflict(exception);
+        }
+    }
+
+    private async Task ThrowIfGrantAppearedAfterLoadAsync(
+        int appointmentId,
+        CancellationToken cancellationToken)
+    {
+        var storedGrantId = await _context.AccessGrants
+            .AsNoTracking()
+            .Where(grant => grant.AppointmentId == appointmentId)
+            .Select(grant => (Guid?)grant.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (storedGrantId is null)
+        {
+            return;
+        }
+
+        var wasLoaded = _context.ChangeTracker.Entries<AccessGrant>()
+            .Any(entry => entry.State != EntityState.Deleted && entry.Entity.Id == storedGrantId);
+
+        if (!wasLoaded)
+        {
+            throw new AppointmentStatusStaleGrantException();
+        }
+    }
+
+    private static AppointmentStatusConflictException MapConflict(DbUpdateConcurrencyException exception)
+    {
+        var grantConflicted = exception.Entries.Any(entry => entry.Entity is AccessGrant);
+
+        return new AppointmentStatusConflictException(
+            grantConflicted
+                ? "Another request ended the visit's access grant first."
+                : "Another request changed the appointment status first.",
+            exception);
     }
 }

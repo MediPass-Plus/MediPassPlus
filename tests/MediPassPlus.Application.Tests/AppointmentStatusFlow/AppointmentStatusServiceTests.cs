@@ -446,6 +446,34 @@ public class AppointmentStatusServiceTests
         Assert.Equal(1, store.SaveCount);
     }
 
+    [Fact]
+    public async Task CompleteAsync_WhenAGrantAppearsAfterTheRead_ReloadsAndEndsTheNewGrant()
+    {
+        var firstAppointment = NewAppointment(status: AppointmentStatus.InVisit);
+        var retryAppointment = NewAppointment(status: AppointmentStatus.InVisit);
+        var retryGrant = NewGrant(retryAppointment);
+
+        var store = new FakeAppointmentStatusStore { StaleGrantOnFirstCompletionSave = true };
+        store.CompleteContexts.Enqueue(
+            new CompleteContext(firstAppointment, NewDoctor(clinicId: 1), Grant: null));
+        store.CompleteContexts.Enqueue(
+            new CompleteContext(retryAppointment, NewDoctor(clinicId: 1), retryGrant));
+
+        var (service, auditWriter) = CreateService(store);
+
+        var result = await service.CompleteAsync(firstAppointment.Id, DoctorUserId, IpAddress);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, store.CompletionSaveCount);
+        Assert.Equal(AppointmentStatus.Completed, retryAppointment.Status);
+        Assert.Equal(Now.UtcDateTime.AddMinutes(15), retryGrant.EndedAtUtc);
+        Assert.Equal(GrantEndReason.VisitCompleted, retryGrant.EndReason);
+
+        var audit = Assert.Single(auditWriter.AddedEntries);
+        Assert.Equal(AuditAction.AccessEnded, audit.Action);
+        Assert.Equal(retryGrant.Id, audit.AccessGrantId);
+    }
+
     private static (AppointmentStatusService Service, FakeAuditWriter AuditWriter) CreateService(
         FakeAppointmentStatusStore store)
     {

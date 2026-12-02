@@ -130,11 +130,57 @@ public sealed class AccessCodeStore : IAccessCodeStore
     }
 
     /// <inheritdoc />
-    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task SaveCredentialAsync(CancellationToken cancellationToken = default)
     {
         try
         {
             await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // Appointment.Status and AccessRequest.Status are concurrency tokens: another call changed the state
+            // first, so the caller must reload instead of overwriting the newer state.
+            throw new AccessCodeConflictException(
+                "Another request changed the visit state first.",
+                exception);
+        }
+        catch (DbUpdateException exception) when (IsAccessCodeConflict(exception))
+        {
+            throw new AccessCodeConflictException(
+                "Another access-code request for this visit won the race.",
+                exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SaveVerificationAsync(int appointmentId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await VisitWriteTransaction.ExecuteAsync(
+                _context,
+                async () =>
+                {
+                    // A verification creates a grant, so it takes the same appointment claim as an approval. A
+                    // completion either commits first (and this claim fails) or runs after the grant is committed
+                    // (and sees it) — a grant can never outlive a completed visit (FR-ACS-07, ADR-0011).
+                    if (!await AppointmentRowLock.TryClaimOpenVisitAsync(
+                        _context,
+                        appointmentId,
+                        cancellationToken))
+                    {
+                        throw new AccessCodeConflictException(
+                            "The visit is no longer open for a new access grant.");
+                    }
+
+                    await _context.SaveChangesAsync(cancellationToken);
+                },
+                cancellationToken);
+        }
+        catch (AccessCodeConflictException)
+        {
+            _context.ChangeTracker.Clear();
+            throw;
         }
         catch (DbUpdateConcurrencyException exception)
         {

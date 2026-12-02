@@ -212,6 +212,24 @@ public class AccessRequestDecisionServiceTests
     }
 
     [Fact]
+    public async Task ApproveAsync_WhenTheVisitClosesBeforeTheCommit_ReturnsVisitNotOpen()
+    {
+        var appointment = CreateAppointment(AppointmentStatus.InVisit);
+        var request = CreatePendingRequest(appointment);
+        var store = CreateStore(appointment, request, []);
+        store.VisitClosedOnApprovalSave = true;
+        var (service, _) = CreateService(appointment, store);
+
+        var result = await service.ApproveAsync(request.Id, PatientId, IpAddress);
+
+        // The end-of-decision claim refused the grant because the visit completed after the read; the token and
+        // request paths must answer exactly like a visit that was already closed (FR-ACS-07, ADR-0011).
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AccessRequestDecisionFailure.VisitNotOpen, result.Failure);
+        Assert.Equal(1, store.SaveCount);
+    }
+
+    [Fact]
     public async Task RejectAsync_WhenThePatientOwnsTheAppointment_RejectsAndRevokesEveryLiveCredential()
     {
         var appointment = CreateAppointment();

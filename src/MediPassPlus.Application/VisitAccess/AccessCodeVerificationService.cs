@@ -170,7 +170,7 @@ public sealed class AccessCodeVerificationService : IAccessCodeVerificationServi
 
         try
         {
-            await _store.SaveChangesAsync(cancellationToken);
+            await _store.SaveVerificationAsync(context.Appointment.Id, cancellationToken);
         }
         catch (AccessCodeConflictException)
         {

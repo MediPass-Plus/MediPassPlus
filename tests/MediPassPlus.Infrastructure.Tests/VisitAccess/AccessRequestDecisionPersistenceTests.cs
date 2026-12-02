@@ -223,6 +223,59 @@ public class AccessRequestDecisionPersistenceTests
             (await verify.AccessRequests.SingleAsync()).Status);
     }
 
+    [Fact]
+    public async Task ApproveAsync_WhenTheVisitCompletesBeforeTheWrite_ReturnsVisitNotOpenAndCreatesNoGrant()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var db = database.Context;
+        var request = database.CreatePendingRequest(db);
+        var credential = database.AddCredential(db, request);
+
+        var seededAppointment = await db.Appointments.SingleAsync(candidate => candidate.Id == 42);
+        seededAppointment.Status = AppointmentStatus.InVisit;
+        await db.SaveChangesAsync();
+
+        await using var competing = database.CreateContext();
+        var interleavingStore = new InterleavingDecisionStore(
+            new AccessRequestDecisionStore(db),
+            async () =>
+            {
+                // The doctor completes the visit after the patient's decision read the appointment but before it
+                // wrote the grant. The claim must refuse the grant instead of leaving it active past completion.
+                var competingAppointment = await competing.Appointments
+                    .SingleAsync(candidate => candidate.Id == 42);
+                Assert.True(competingAppointment.TryComplete(Now.UtcDateTime.AddSeconds(1)));
+                await competing.SaveChangesAsync();
+            });
+        var timeProvider = new FixedTimeProvider(Now);
+        var service = new AccessRequestDecisionService(
+            new VisitAccessScopeService(new VisitAccessScopeStore(db)),
+            interleavingStore,
+            new AuditWriter(db, timeProvider),
+            timeProvider);
+
+        var result = await service.ApproveAsync(request.Id, database.PatientId, IpAddress);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AccessRequestDecisionFailure.VisitNotOpen, result.Failure);
+
+        await using var verify = database.CreateContext();
+        Assert.Empty(await verify.AccessGrants.ToListAsync());
+        Assert.Empty(await verify.AuditLogs.ToListAsync());
+        Assert.Equal(
+            AccessRequestStatus.Pending,
+            (await verify.AccessRequests.SingleAsync(candidate => candidate.Id == request.Id)).Status);
+
+        // The losing write must not consume or revoke the credential.
+        var storedCredential = await verify.VisitAccessCredentials
+            .SingleAsync(candidate => candidate.Id == credential.Id);
+        Assert.Null(storedCredential.ConsumedAtUtc);
+        Assert.Null(storedCredential.RevokedAtUtc);
+        Assert.Equal(
+            AppointmentStatus.Completed,
+            (await verify.Appointments.SingleAsync(candidate => candidate.Id == 42)).Status);
+    }
+
     private static AccessRequestDecisionService CreateService(MediPassDbContext db)
     {
         var timeProvider = new FixedTimeProvider(Now);
@@ -272,11 +325,16 @@ public class AccessRequestDecisionPersistenceTests
 
         public void AddGrant(AccessGrant grant) => _inner.AddGrant(grant);
 
-        public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        public async Task SaveApprovalAsync(
+            int appointmentId,
+            CancellationToken cancellationToken = default)
         {
             await _beforeSave();
-            await _inner.SaveChangesAsync(cancellationToken);
+            await _inner.SaveApprovalAsync(appointmentId, cancellationToken);
         }
+
+        public Task SaveRejectionAsync(CancellationToken cancellationToken = default) =>
+            _inner.SaveRejectionAsync(cancellationToken);
     }
 
     private sealed class TestDatabase : IAsyncDisposable

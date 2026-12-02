@@ -161,7 +161,13 @@ public sealed class AccessRequestDecisionService : IAccessRequestDecisionService
 
         try
         {
-            await _store.SaveChangesAsync(cancellationToken);
+            await _store.SaveApprovalAsync(context.Appointment.Id, cancellationToken);
+        }
+        catch (AccessRequestVisitNotOpenException)
+        {
+            // The visit closed between the read and the commit. The claim rejected the grant instead of letting it
+            // outlive the completed visit (FR-ACS-07, ADR-0011).
+            return AccessRequestDecisionResult.Denied(AccessRequestDecisionFailure.VisitNotOpen);
         }
         catch (AccessRequestDecisionConflictException)
         {
@@ -198,7 +204,7 @@ public sealed class AccessRequestDecisionService : IAccessRequestDecisionService
 
         try
         {
-            await _store.SaveChangesAsync(cancellationToken);
+            await _store.SaveRejectionAsync(cancellationToken);
         }
         catch (AccessRequestDecisionConflictException)
         {

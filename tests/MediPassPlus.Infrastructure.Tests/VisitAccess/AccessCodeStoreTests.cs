@@ -3,6 +3,7 @@ using MediPassPlus.Domain.Clinical;
 using MediPassPlus.Domain.Identity;
 using MediPassPlus.Domain.VisitAccess;
 using MediPassPlus.Infrastructure.Persistence;
+using MediPassPlus.Infrastructure.Persistence.Audit;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,7 +76,7 @@ public class AccessCodeStoreTests
     }
 
     [Fact]
-    public async Task SaveChangesAsync_WhenASecondLiveCodeIsInserted_MapsTheUniqueIndexToAConflict()
+    public async Task SaveCredentialAsync_WhenASecondLiveCodeIsInserted_MapsTheUniqueIndexToAConflict()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -97,11 +98,11 @@ public class AccessCodeStoreTests
         store.AddCredential(duplicate);
 
         await Assert.ThrowsAsync<AccessCodeConflictException>(
-            () => store.SaveChangesAsync(CancellationToken.None));
+            () => store.SaveCredentialAsync(CancellationToken.None));
     }
 
     [Fact]
-    public async Task SaveChangesAsync_WhenTheAppointmentAlreadyHasAGrant_MapsTheUniqueIndexToAConflict()
+    public async Task SaveVerificationAsync_WhenTheAppointmentAlreadyHasAGrant_MapsTheUniqueIndexToAConflict()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -141,11 +142,11 @@ public class AccessCodeStoreTests
         store.AddGrant(AccessGrant.Create(secondRequest, appointment, Start.AddMinutes(2)));
 
         await Assert.ThrowsAsync<AccessCodeConflictException>(
-            () => store.SaveChangesAsync(CancellationToken.None));
+            () => store.SaveVerificationAsync(graph.AppointmentId, CancellationToken.None));
     }
 
     [Fact]
-    public async Task SaveChangesAsync_StoresOnlyTheHmacOfTheGeneratedCode()
+    public async Task SaveCredentialAsync_StoresOnlyTheHmacOfTheGeneratedCode()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -167,7 +168,7 @@ public class AccessCodeStoreTests
             hasher.Hash(code),
             Start));
 
-        await store.SaveChangesAsync(CancellationToken.None);
+        await store.SaveCredentialAsync(CancellationToken.None);
 
         await using var command = connection.CreateCommand();
         command.CommandText = "SELECT SecretHash FROM VisitAccessCredentials;";
@@ -302,6 +303,86 @@ public class AccessCodeStoreTests
         Assert.Null(consumed.LockedAtUtc);
     }
 
+    [Fact]
+    public async Task VerifyAsync_WhenTheVisitCompletesBeforeTheGrantCommits_ReturnsConflictAndCreatesNoGrant()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+
+        var options = new DbContextOptionsBuilder<MediPassDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        Graph graph;
+        Guid doctorUserId;
+        await using (var seedDb = new MediPassDbContext(options))
+        {
+            await seedDb.Database.EnsureCreatedAsync();
+            graph = await SeedGraphAsync(seedDb, includeCode: true, includeQr: false);
+
+            // The race applies once the visit is in progress: the doctor can complete it while the patient's code is
+            // being verified. A checked-in visit cannot be completed, so it is not the interleaving under test.
+            var seededAppointment = await seedDb.Appointments
+                .SingleAsync(candidate => candidate.Id == graph.AppointmentId);
+            seededAppointment.Status = AppointmentStatus.InVisit;
+            await seedDb.SaveChangesAsync();
+
+            doctorUserId = await seedDb.Doctors
+                .Where(candidate => candidate.Id == graph.DoctorId)
+                .Select(candidate => candidate.UserId)
+                .SingleAsync();
+        }
+
+        var timeProvider = new FixedTimeProvider(new DateTimeOffset(Start.AddMinutes(1), TimeSpan.Zero));
+
+        await using var verificationDb = new MediPassDbContext(options);
+        await using var competing = new MediPassDbContext(options);
+        var interleavingStore = new InterleavingCodeStore(
+            new AccessCodeStore(verificationDb),
+            async () =>
+            {
+                // The doctor completes the visit after the verification read the open visit but before it wrote the
+                // grant. The claim must refuse the grant instead of leaving it active past completion.
+                var competingAppointment = await competing.Appointments
+                    .SingleAsync(candidate => candidate.Id == graph.AppointmentId);
+                Assert.True(competingAppointment.TryComplete(Start.AddSeconds(30)));
+                await competing.SaveChangesAsync();
+            });
+
+        var service = new AccessCodeVerificationService(
+            new VisitAccessScopeService(new VisitAccessScopeStore(verificationDb)),
+            interleavingStore,
+            new HmacAccessCodeHasher(HmacKey),
+            new AuditWriter(verificationDb, timeProvider),
+            timeProvider);
+
+        var result = await service.VerifyAsync(
+            graph.AppointmentId,
+            doctorUserId,
+            "042915",
+            ipAddress: "203.0.113.10");
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(AccessCodeVerificationFailure.RequestConflict, result.Failure);
+
+        await using var verify = new MediPassDbContext(options);
+        Assert.Empty(await verify.AccessGrants.ToListAsync());
+        Assert.Empty(await verify.AuditLogs.ToListAsync());
+        Assert.Equal(
+            AppointmentStatus.Completed,
+            (await verify.Appointments.SingleAsync(candidate => candidate.Id == graph.AppointmentId)).Status);
+        Assert.Equal(
+            AccessRequestStatus.Pending,
+            (await verify.AccessRequests.SingleAsync(candidate => candidate.Id == graph.RequestId)).Status);
+
+        // The losing write must not consume or revoke the code.
+        var storedCredential = await verify.VisitAccessCredentials
+            .SingleAsync(candidate => candidate.AccessRequestId == graph.RequestId
+                && candidate.Type == VisitCredentialType.NumericCode);
+        Assert.Null(storedCredential.ConsumedAtUtc);
+        Assert.Null(storedCredential.RevokedAtUtc);
+    }
+
     private static async Task<Graph> SeedGraphAsync(
         DbContextOptions<MediPassDbContext> options,
         bool includeCode,
@@ -405,6 +486,61 @@ public class AccessCodeStoreTests
             Role = role,
             IsActive = true
         };
+
+    private sealed class InterleavingCodeStore : IAccessCodeStore
+    {
+        private readonly IAccessCodeStore _inner;
+        private readonly Func<Task> _beforeVerificationSave;
+        private bool _fired;
+
+        public InterleavingCodeStore(IAccessCodeStore inner, Func<Task> beforeVerificationSave)
+        {
+            _inner = inner;
+            _beforeVerificationSave = beforeVerificationSave;
+        }
+
+        public Task<AccessCodeContext?> LoadAsync(
+            int appointmentId,
+            int doctorId,
+            Guid patientId,
+            CancellationToken cancellationToken = default) =>
+            _inner.LoadAsync(appointmentId, doctorId, patientId, cancellationToken);
+
+        public void AddCredential(VisitAccessCredential credential) => _inner.AddCredential(credential);
+
+        public Task<AccessCodeFailedAttemptOutcome> RegisterFailedAttemptAsync(
+            Guid credentialId,
+            DateTime utcNow,
+            CancellationToken cancellationToken = default) =>
+            _inner.RegisterFailedAttemptAsync(credentialId, utcNow, cancellationToken);
+
+        public void AddGrant(AccessGrant grant) => _inner.AddGrant(grant);
+
+        public Task SaveCredentialAsync(CancellationToken cancellationToken = default) =>
+            _inner.SaveCredentialAsync(cancellationToken);
+
+        public async Task SaveVerificationAsync(
+            int appointmentId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!_fired)
+            {
+                _fired = true;
+                await _beforeVerificationSave();
+            }
+
+            await _inner.SaveVerificationAsync(appointmentId, cancellationToken);
+        }
+    }
+
+    private sealed class FixedTimeProvider : TimeProvider
+    {
+        private readonly DateTimeOffset _now;
+
+        public FixedTimeProvider(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
 
     private sealed record Graph(int AppointmentId, int DoctorId, Guid PatientId, Guid RequestId);
 }
