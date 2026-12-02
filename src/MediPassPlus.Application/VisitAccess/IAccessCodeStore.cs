@@ -45,10 +45,22 @@ public interface IAccessCodeStore
     /// <param name="grant">The grant to add.</param>
     void AddGrant(AccessGrant grant);
 
-    /// <summary>Commits the staged credential, request, appointment, grant and audit changes.</summary>
+    /// <summary>Commits a generated code and the revocation of the codes it replaced.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="AccessCodeConflictException">
-    /// The appointment state changed, another code or approval won a race, or the appointment already has a grant.
+    /// Another code generation won, or the one-live-code guard rejected the write.
     /// </exception>
-    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task SaveCredentialAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Commits a successful verification. The store claims the appointment row for the whole unit of work, so a
+    /// completion that runs at the same time either commits first and closes the visit or runs after the grant is
+    /// committed and ends it with the visit (FR-ACS-05, FR-ACS-07, ADR-0011).
+    /// </summary>
+    /// <param name="appointmentId">The appointment whose row serializes grant creation against completion.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <exception cref="AccessCodeConflictException">
+    /// The visit closed, another code or approval won the race, or the appointment already has a grant.
+    /// </exception>
+    Task SaveVerificationAsync(int appointmentId, CancellationToken cancellationToken = default);
 }

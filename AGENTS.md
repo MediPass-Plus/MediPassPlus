@@ -83,6 +83,12 @@ concurrent cannot overwrite each other: `AccessGrant.EndedAtUtc` is an EF concur
 the stale writer updates zero rows and answers `409` instead. A completion that loses the race does not extend the
 grant and writes no second audit; the doctor retries and the retry completes the visit against the already-ended
 grant. The token changes no column and needed no migration.
+MP-79 closes the approval-versus-completion race that those concurrency tokens cannot see. Both grant-creation paths
+(request or QR-token approval and six-digit verification) and completion now take the same exclusive appointment-row
+claim inside an explicit transaction and hold it to commit; completion re-reads the grant under the claim and reloads
+once when a grant appeared after its first read. An approval that wins therefore has its grant ended by the 15-minute
+post-completion grace, and an approval that loses is refused (`409` on the request-id and code paths, `410` on the
+token path). The claim is a self-update of the appointment status, so it adds no column, table or migration.
 MP-97 closes the QR loop. `POST api/appointments/{appointmentId}/start-visit` now also returns `qrCodeDataUri`, the
 same one-time token rendered as a PNG data URI by QRCoder; the plaintext is still never stored and only its SHA-256
 hash is. `POST api/access/scan` resolves a token presented as text and `POST

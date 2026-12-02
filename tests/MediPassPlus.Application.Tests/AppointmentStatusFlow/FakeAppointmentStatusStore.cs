@@ -8,9 +8,19 @@ internal sealed class FakeAppointmentStatusStore : IAppointmentStatusStore
 
     public CompleteContext? CompleteContext { get; set; }
 
+    /// <summary>Contexts returned by successive completion loads, used to model the store's reload after a retry.</summary>
+    public Queue<CompleteContext?> CompleteContexts { get; } = new();
+
     public bool ConflictOnSave { get; set; }
 
+    /// <summary>Throws <see cref="AppointmentStatusStaleGrantException"/> on the first completion save.</summary>
+    public bool StaleGrantOnFirstCompletionSave { get; set; }
+
+    public int StaleGrantThrown { get; private set; }
+
     public int SaveCount { get; private set; }
+
+    public int CompletionSaveCount { get; private set; }
 
     public bool CheckInLoaded { get; private set; }
 
@@ -31,12 +41,34 @@ internal sealed class FakeAppointmentStatusStore : IAppointmentStatusStore
         CancellationToken cancellationToken = default)
     {
         CompleteLoaded = true;
+
+        if (CompleteContexts.Count > 0)
+        {
+            CompleteContext = CompleteContexts.Dequeue();
+        }
+
         return Task.FromResult(CompleteContext);
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task SaveCheckInAsync(CancellationToken cancellationToken = default)
     {
         SaveCount++;
+
+        return ConflictOnSave
+            ? throw new AppointmentStatusConflictException()
+            : Task.CompletedTask;
+    }
+
+    public Task SaveCompleteAsync(int appointmentId, CancellationToken cancellationToken = default)
+    {
+        SaveCount++;
+        CompletionSaveCount++;
+
+        if (StaleGrantOnFirstCompletionSave && StaleGrantThrown == 0)
+        {
+            StaleGrantThrown++;
+            throw new AppointmentStatusStaleGrantException();
+        }
 
         return ConflictOnSave
             ? throw new AppointmentStatusConflictException()

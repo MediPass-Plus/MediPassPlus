@@ -19,6 +19,9 @@ internal sealed class FakeAccessCodeStore : IAccessCodeStore
 
     public int? ConflictOnSaveNumber { get; set; }
 
+    /// <summary>Models the claim finding the visit already closed before the verification commits.</summary>
+    public bool VisitClosedOnVerificationSave { get; set; }
+
     public AccessCodeFailedAttemptOutcome? ForcedFailedAttemptOutcome { get; set; }
 
     public Task<AccessCodeContext?> LoadAsync(
@@ -70,9 +73,26 @@ internal sealed class FakeAccessCodeStore : IAccessCodeStore
         return Task.FromResult(AccessCodeFailedAttemptOutcome.Recorded);
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task SaveCredentialAsync(CancellationToken cancellationToken = default)
     {
         SaveCount++;
+
+        if (SaveCount == ConflictOnSaveNumber)
+        {
+            throw new AccessCodeConflictException();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SaveVerificationAsync(int appointmentId, CancellationToken cancellationToken = default)
+    {
+        SaveCount++;
+
+        if (VisitClosedOnVerificationSave)
+        {
+            throw new AccessCodeConflictException();
+        }
 
         if (SaveCount == ConflictOnSaveNumber)
         {

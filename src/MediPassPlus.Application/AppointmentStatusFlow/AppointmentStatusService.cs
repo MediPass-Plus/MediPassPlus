@@ -13,6 +13,11 @@ namespace MediPassPlus.Application.AppointmentStatusFlow;
 /// </summary>
 public sealed class AppointmentStatusService : IAppointmentStatusService
 {
+    // A stale completion is retried once: a grant created after the read is the only event that asks for a reload,
+    // and the one-grant-per-appointment rule makes a second stale read impossible. The bound keeps a pathological
+    // store from looping forever (FR-ACS-07, ADR-0011).
+    private const int CompletionAttempts = 2;
+
     private readonly IAppointmentStatusStore _store;
     private readonly IClinicTimeZone _clinicTimeZone;
     private readonly IAuditWriter _auditWriter;
@@ -89,7 +94,7 @@ public sealed class AppointmentStatusService : IAppointmentStatusService
 
         try
         {
-            await _store.SaveChangesAsync(cancellationToken);
+            await _store.SaveCheckInAsync(cancellationToken);
         }
         catch (AppointmentStatusConflictException)
         {
@@ -116,62 +121,76 @@ public sealed class AppointmentStatusService : IAppointmentStatusService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ipAddress);
 
-        var context = await _store.LoadForCompleteAsync(appointmentId, doctorUserId, cancellationToken);
-        if (context is null)
+        // A concurrent approval can create the visit's grant after this attempt read the visit. The store detects
+        // that under the appointment claim, rolls the attempt back and asks for one reload; the retry sees the grant
+        // and ends it with the visit (FR-ACS-07, ADR-0011).
+        for (var attempt = 0; attempt < CompletionAttempts; attempt++)
         {
-            return CompleteResult.Denied(CompleteFailure.AppointmentNotFound);
+            var context = await _store.LoadForCompleteAsync(appointmentId, doctorUserId, cancellationToken);
+            if (context is null)
+            {
+                return CompleteResult.Denied(CompleteFailure.AppointmentNotFound);
+            }
+
+            if (context.Doctor is null)
+            {
+                return CompleteResult.Denied(CompleteFailure.DoctorNotFound);
+            }
+
+            if (context.Appointment.DoctorId != context.Doctor.Id)
+            {
+                return CompleteResult.Denied(CompleteFailure.DoctorMismatch);
+            }
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            if (!context.Appointment.TryComplete(now))
+            {
+                return CompleteResult.Denied(CompleteFailure.AppointmentNotInVisit);
+            }
+
+            var grant = context.Grant;
+            if (grant is not null && grant.IsActiveAt(now))
+            {
+                // Completion schedules the end 15 minutes later, capped by the two-hour limit; the grant stays active
+                // during the grace window (FR-ACS-07, UC-18, ADR-0011 decision 3).
+                grant.CompleteVisit(now);
+
+                // AccessGrant.EndedAtUtc is a concurrency token. If the patient ends the grant after this read but
+                // before the save, the save fails and the earlier end stands; the completion then answers 409 and the
+                // doctor retries against the already-ended grant (FR-ACS-09, FR-ACS-11).
+                _auditWriter.Add(new AuditEntry(
+                    doctorUserId,
+                    grant.PatientId,
+                    AuditAction.AccessEnded,
+                    AuditEntityType.AccessGrant,
+                    grant.Id.ToString(),
+                    ipAddress,
+                    grant.Id));
+            }
+
+            try
+            {
+                // The appointment transition, the grant end and the audit row commit together (ADR-0004 decision 7).
+                await _store.SaveCompleteAsync(context.Appointment.Id, cancellationToken);
+            }
+            catch (AppointmentStatusStaleGrantException)
+            {
+                // The store rolled this attempt back and cleared its tracker; reload so the new grant is ended with
+                // the visit instead of being left active for the rest of its two-hour life.
+                continue;
+            }
+            catch (AppointmentStatusConflictException)
+            {
+                return CompleteResult.Denied(CompleteFailure.AppointmentConflict);
+            }
+
+            return CompleteResult.Success(new DoctorAppointmentStatusDto(
+                context.Appointment.Id,
+                context.Appointment.Status.ToString(),
+                context.Appointment.CompletedAtUtc
+                    ?? throw new InvalidOperationException("A completed appointment must have a timestamp.")));
         }
 
-        if (context.Doctor is null)
-        {
-            return CompleteResult.Denied(CompleteFailure.DoctorNotFound);
-        }
-
-        if (context.Appointment.DoctorId != context.Doctor.Id)
-        {
-            return CompleteResult.Denied(CompleteFailure.DoctorMismatch);
-        }
-
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        if (!context.Appointment.TryComplete(now))
-        {
-            return CompleteResult.Denied(CompleteFailure.AppointmentNotInVisit);
-        }
-
-        var grant = context.Grant;
-        if (grant is not null && grant.IsActiveAt(now))
-        {
-            // Completion schedules the end 15 minutes later, capped by the two-hour limit; the grant stays active
-            // during the grace window (FR-ACS-07, UC-18, ADR-0011 decision 3).
-            grant.CompleteVisit(now);
-
-            // AccessGrant.EndedAtUtc is a concurrency token. If the patient ends the grant after this read but
-            // before the save, the save fails and the earlier end stands; the completion then answers 409 and the
-            // doctor retries against the already-ended grant (FR-ACS-09, FR-ACS-11).
-            _auditWriter.Add(new AuditEntry(
-                doctorUserId,
-                grant.PatientId,
-                AuditAction.AccessEnded,
-                AuditEntityType.AccessGrant,
-                grant.Id.ToString(),
-                ipAddress,
-                grant.Id));
-        }
-
-        try
-        {
-            // The appointment transition, the grant end and the audit row commit together (ADR-0004 decision 7).
-            await _store.SaveChangesAsync(cancellationToken);
-        }
-        catch (AppointmentStatusConflictException)
-        {
-            return CompleteResult.Denied(CompleteFailure.AppointmentConflict);
-        }
-
-        return CompleteResult.Success(new DoctorAppointmentStatusDto(
-            context.Appointment.Id,
-            context.Appointment.Status.ToString(),
-            context.Appointment.CompletedAtUtc
-                ?? throw new InvalidOperationException("A completed appointment must have a timestamp.")));
+        return CompleteResult.Denied(CompleteFailure.AppointmentConflict);
     }
 }

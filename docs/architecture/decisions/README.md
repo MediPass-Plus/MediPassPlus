@@ -19,7 +19,7 @@ be resolved by the team, not silently.
 | [0008](0008-openapi-and-xml-documentation.md) | OpenAPI, Swagger UI and XML documentation | **Superseded** by ADR-0012 | Every endpoint PR |
 | [0009](0009-database-baseline-strategy.md) | Coordinated database baseline, then serialized migrations | **Accepted** (amended 2026-11-05) | All schema work |
 | [0010](0010-validation-and-error-format.md) | Input validation with FluentValidation and one ProblemDetails error format | **Accepted** (2026-11-05) | Every endpoint PR, error contract |
-| [0011](0011-access-grant-lifecycle.md) | Access grant lifecycle and status derivation | **Accepted** (2026-11-05; amended 2026-11-05, 2026-11-12 and 2026-11-13) | Visit Access checker, grant endpoints |
+| [0011](0011-access-grant-lifecycle.md) | Access grant lifecycle and status derivation | **Accepted** (2026-11-05; amended 2026-11-05, 2026-11-12, 2026-11-13, 2026-11-17 and 2026-12-02) | Visit Access checker, grant endpoints |
 | [0012](0012-swagger-single-document-generator.md) | Swashbuckle as the single Swagger document generator | **Accepted** (2026-11-11) | Every endpoint PR, Swagger configuration |
 | [0013](0013-observability-health-logging-and-ci-gates.md) | Built-in structured logging, correlation ids, `/health` and CI gates | Proposed (2026-11-17) | Logging, health endpoint, CI |
 | [0014](0014-staff-schedule-appointment-id.md) | Staff schedule returns the appointment id with the four FR-STF-04 fields | **Accepted** (2026-11-18) | Staff schedule contract, MP-41 refusal tests |

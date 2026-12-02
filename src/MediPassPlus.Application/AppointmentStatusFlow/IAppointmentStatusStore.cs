@@ -32,10 +32,25 @@ public interface IAppointmentStatusStore
         Guid doctorUserId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Commits the staged status change.</summary>
+    /// <summary>Commits the staged check-in.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="AppointmentStatusConflictException">
     /// Another request changed the appointment status first.
     /// </exception>
-    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task SaveCheckInAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Commits the staged completion. The store claims the appointment row for the whole unit of work and re-reads
+    /// the visit's grant under that claim, so a grant created by a concurrent approval is either seen and ended with
+    /// the visit or the approval is refused (FR-ACS-07, FR-ACS-11, ADR-0011).
+    /// </summary>
+    /// <param name="appointmentId">The appointment whose row serializes approval against completion.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <exception cref="AppointmentStatusStaleGrantException">
+    /// A grant appeared after the completion read the visit; the caller must reload and retry.
+    /// </exception>
+    /// <exception cref="AppointmentStatusConflictException">
+    /// Another request changed the appointment status or ended its access grant first.
+    /// </exception>
+    Task SaveCompleteAsync(int appointmentId, CancellationToken cancellationToken = default);
 }

@@ -122,11 +122,34 @@ public sealed class AccessRequestDecisionStore : IAccessRequestDecisionStore
     }
 
     /// <inheritdoc />
-    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task SaveApprovalAsync(int appointmentId, CancellationToken cancellationToken = default)
     {
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await VisitWriteTransaction.ExecuteAsync(
+                _context,
+                async () =>
+                {
+                    // The claim comes first and is held to commit: completion must run either before this grant is
+                    // committed (and then this claim fails) or after it (and then completion sees the grant and ends
+                    // it with the visit). A status read without the lock would leave a two-hour grant on a visit
+                    // that completed in between (FR-ACS-07, ADR-0011).
+                    if (!await AppointmentRowLock.TryClaimOpenVisitAsync(
+                        _context,
+                        appointmentId,
+                        cancellationToken))
+                    {
+                        throw new AccessRequestVisitNotOpenException();
+                    }
+
+                    await _context.SaveChangesAsync(cancellationToken);
+                },
+                cancellationToken);
+        }
+        catch (AccessRequestVisitNotOpenException)
+        {
+            _context.ChangeTracker.Clear();
+            throw;
         }
         catch (DbUpdateConcurrencyException exception)
         {
@@ -139,6 +162,22 @@ public sealed class AccessRequestDecisionStore : IAccessRequestDecisionStore
         {
             throw new AccessRequestDecisionConflictException(
                 "This appointment already has an access grant.",
+                exception);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SaveRejectionAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // AccessRequest.Status is a concurrency token: a concurrent approve/reject answered the request first.
+            throw new AccessRequestDecisionConflictException(
+                "Another decision answered this access request first.",
                 exception);
         }
     }

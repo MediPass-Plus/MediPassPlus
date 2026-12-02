@@ -19,6 +19,9 @@ internal sealed class FakeAccessRequestDecisionStore : IAccessRequestDecisionSto
 
     public bool ConflictOnSave { get; set; }
 
+    /// <summary>Models the claim finding the visit already closed before the approval commits.</summary>
+    public bool VisitClosedOnApprovalSave { get; set; }
+
     public Task<AccessRequest?> FindRequestAsync(
         Guid requestId,
         CancellationToken cancellationToken = default) =>
@@ -48,7 +51,24 @@ internal sealed class FakeAccessRequestDecisionStore : IAccessRequestDecisionSto
 
     public void AddGrant(AccessGrant grant) => AddedGrants.Add(grant);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task SaveApprovalAsync(int appointmentId, CancellationToken cancellationToken = default)
+    {
+        SaveCount++;
+
+        if (VisitClosedOnApprovalSave)
+        {
+            throw new AccessRequestVisitNotOpenException();
+        }
+
+        if (ConflictOnSave)
+        {
+            throw new AccessRequestDecisionConflictException();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SaveRejectionAsync(CancellationToken cancellationToken = default)
     {
         SaveCount++;
 
