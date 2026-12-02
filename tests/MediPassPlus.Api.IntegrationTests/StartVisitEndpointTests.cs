@@ -165,6 +165,21 @@ public sealed class StartVisitEndpointTests : IClassFixture<MediPassApiFactory>
         var appointment = await db.Appointments.AsNoTracking()
             .SingleAsync(candidate => candidate.Id == scenario.Appointment.Id);
         Assert.Equal(AppointmentStatus.InVisit, appointment.Status);
+
+        using var patientClient = _factory.CreateAuthenticatedClient(scenario.PatientUser);
+
+        using var oldScan = await patientClient.PostAsJsonAsync(
+            "/api/access/scan",
+            new QrTokenRequest(scenario.QrToken!));
+        Assert.Equal(HttpStatusCode.Gone, oldScan.StatusCode);
+
+        using var newScan = await patientClient.PostAsJsonAsync(
+            "/api/access/scan",
+            new QrTokenRequest(start.QrToken));
+        Assert.Equal(HttpStatusCode.OK, newScan.StatusCode);
+        var scanned = await newScan.Content.ReadFromJsonAsync<AccessRequestScanResponse>();
+        Assert.NotNull(scanned);
+        Assert.Equal(request.Id, scanned.AccessRequestId);
     }
 
     /// <summary>
