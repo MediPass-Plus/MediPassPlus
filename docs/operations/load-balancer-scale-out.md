@@ -110,6 +110,53 @@ faster, and no load test currently shows the single instance misses the target.
 - **The demo is a single-machine walkthrough.** SQL Server already needs about 2 GB; a second API instance and a proxy
   add memory and moving parts to the machine that has to run the rehearsal.
 
+## Implementation estimate (if a future ticket proceeds)
+
+This estimate is for the optional scale-out, not for this note. It assumes the prerequisites in decision 2, a separate
+accepted ADR and a Docker host that can run the scaled stack. It is not a commitment.
+
+| Workstream | Estimate | Main risk |
+|---|---|---|
+| Shared distributed limiter (Redis) with the same email + address partitions and budgets | 2-3 days | The failure mode when Redis is unavailable; the per-account lockout must stay authoritative |
+| Shared Data Protection ring (shared volume or certificate) and startup validation | 0.5-1.5 days | Key loss or rotation; the ring must be protected at rest |
+| Shared report storage (shared volume first, object storage later) | 1-2 days | Atomic upload, orphan cleanup and path safety |
+| nginx/TLS, forwarded headers, `KnownProxies`, health upstreams and graceful drain | 1-2 days | A spoofable client address defeats every IP-keyed limit; HSTS behind the proxy |
+| One seeder/migration owner and a scale Compose profile | 0.5-1 day | Concurrent startup races; EF Core migrations are not safe to run concurrently |
+| Failover test, 20-user load test and runbook | 1-2 days | The NFR-PRF-01/02/05 evidence and the rollback steps |
+| ADR and team review | 0.5-1 day | A team decision, not a side effect of the Docker work |
+| **Total** | **7-12 engineer-days (13 points), about two calendar weeks with review** | Not compatible with the 11 Dec 2026 demo |
+
+## Acceptance tests for a future implementation
+
+A future scale-out is done only when these tests pass against the scaled topology. They extend the existing
+single-instance suite; they do not replace it.
+
+1. **Topology:** the scale profile starts nginx, two API instances, one SQL Server and one migration service; both
+   instances report healthy and traffic reaches both.
+2. **Failover:** stopping one API instance makes nginx remove it after the configured health check; requests continue
+   on the survivor and the stopped instance rejoins when restarted.
+3. **Shared login budget:** alternating login attempts across both instances hit the configured budget with `429` and
+   `Retry-After`; the five-failure account lockout still triggers.
+4. **Shared reset and visit-access budgets:** `PasswordResetRequest`, `PasswordResetSubmit`, `QrApprove`,
+   `CodeGeneration` and `CodeVerification` keep one budget across instances.
+5. **Shared key ring:** a diagnosis written through instance A is readable through instance B, and existing ciphertext
+   stays readable after the ring is moved.
+6. **Shared reports:** a report uploaded through A downloads through B; a caller without ownership or a live grant
+   still gets the uniform `404`.
+7. **One seeder:** concurrent startup runs the demo seeder once; no duplicate rows or unique-constraint race.
+8. **One migration owner:** only the migration service applies migrations; API instances never call
+   `Database.Migrate()`.
+9. **Forwarded headers:** with the proxy in `KnownProxies`, rate-limit partitions and audit rows see the client
+   address; an `X-Forwarded-For` from an untrusted source is ignored.
+10. **Refresh tokens:** a token issued by A refreshes on B, rotation and replay revocation work across instances, and
+    logout on B ends the session for A.
+11. **Audit:** each medical read/write produces exactly one audit row across instances, with the correct client
+    address.
+12. **Health and edge:** `/health` answers `503` when the database is down and nginx removes the instance; HSTS, CORS
+    and the security headers stay correct behind the proxy.
+13. **Load:** the 20-user load test meets NFR-PRF-01, NFR-PRF-02 and NFR-PRF-05 on the scaled topology and is compared
+    with the single-instance baseline.
+
 ## Review and expiry
 
 Revisit this note if any of these happens:
