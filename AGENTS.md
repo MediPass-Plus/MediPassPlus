@@ -161,7 +161,9 @@ both audit proofs, a two-context persistence test proving a stale completion can
 test-only `[RequireActiveGrant]` controller that shows the doctor's next gated request returns `403` after the
 patient ends the grant. The MP-97 tests add the rendered-QR round trip, scan as text and as a camera image, the
 token approve/reject matrix, the closed-visit `410`/`409` split, the wrong-patient `403`, the `415` upload, the
-shared `QrApprove` `429`, and the doctor/patient access-state authorization matrix. The MP-31 tests add rotation and
+shared `QrApprove` `429`, and the doctor/patient access-state authorization matrix. MP-71 adds the exact
+two-minute/five-minute HTTP lifetimes, the token-decision wrong-patient `403`, and revoked-credential replay on the
+consuming token and code paths. The MP-31 tests add rotation and
 single use, a replay ending every live session, idempotent logout and its `204`, the seven-day expiry and the
 thirty-day session cap, revocation on deactivation and on password reset, and `no-store` on both token responses.
 The MP-38 tests add the diagnosis/prescription write authorization, appointment-state, encryption and audit matrix;

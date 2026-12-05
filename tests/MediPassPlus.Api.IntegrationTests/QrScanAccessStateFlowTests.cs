@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using MediPassPlus.Application.VisitAccess;
+using MediPassPlus.Domain.Audit;
 using MediPassPlus.Domain.Clinical;
 using MediPassPlus.Domain.VisitAccess;
 using MediPassPlus.Infrastructure.Persistence.Seeding;
@@ -17,6 +18,7 @@ namespace MediPassPlus.Api.IntegrationTests;
 /// image, approves or rejects the request it proves, and both parties read the derived access state. The negative
 /// matrix covers authentication, the wrong-patient boundary, unusable tokens, closed visits, unsupported uploads and
 /// the shared per-patient rate limit (NFR-SEC-10, FR-ACS-02, FR-ACS-06, FR-ACS-07, ADR-0001, ADR-0007).
+/// MP-71 adds the exact-lifetime boundaries, the decision-path wrong-patient refusal and revoked-credential replay.
 /// </summary>
 [Collection(IntegrationTestCollection.Name)]
 public sealed class QrScanAccessStateFlowTests : IClassFixture<MediPassApiFactory>
@@ -250,6 +252,30 @@ public sealed class QrScanAccessStateFlowTests : IClassFixture<MediPassApiFactor
             .AnyAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
     }
 
+    /// <summary>
+    /// A token whose two-minute lifetime has exactly elapsed is expired, not accepted (FR-ACS-02, ADR-0001).
+    /// The credential timestamp is fixed at scenario creation; the test never waits on the wall clock.
+    /// </summary>
+    [Fact]
+    public async Task Scan_WhenTheTokenIsExactlyTwoMinutesOld_Returns410()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync(
+            qrTokenCreatedAtUtc: DateTime.UtcNow.AddMinutes(-2));
+        using var patientClient = _factory.CreateAuthenticatedClient(scenario.PatientUser);
+
+        using var response = await patientClient.PostAsJsonAsync(
+            "/api/access/scan",
+            new QrTokenRequest(scenario.QrToken!));
+
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(
+            0,
+            await db.AccessGrants.AsNoTracking()
+                .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+    }
+
     /// <summary>A token for a visit that already ended is gone (410).</summary>
     [Fact]
     public async Task Scan_WhenTheVisitCompleted_Returns410()
@@ -312,6 +338,46 @@ public sealed class QrScanAccessStateFlowTests : IClassFixture<MediPassApiFactor
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    /// Another patient's token answers 403 exactly like an unknown token on the decision path, so the response does
+    /// not reveal that the token exists or who owns it (ADR-0011, NFR-PRI-01).
+    /// </summary>
+    [Fact]
+    public async Task ApproveByToken_WhenAnotherPatientPresentsTheToken_Returns403AndChangesNothing()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync();
+        var otherPatient = await _factory.CreateUserAsync(DefaultRoles.Patient);
+        using var client = _factory.CreateAuthenticatedClient(otherPatient);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/access-requests/token/approve",
+            new QrTokenRequest(scenario.QrToken!));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.NotNull(problem);
+        Assert.Equal(StatusCodes.Status403Forbidden, problem.Status);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(
+            AccessRequestStatus.Pending,
+            (await db.AccessRequests.AsNoTracking()
+                .SingleAsync(request => request.Id == scenario.Request!.Id)).Status);
+        Assert.Equal(
+            0,
+            await db.AccessGrants.AsNoTracking()
+                .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+
+        var credential = await db.VisitAccessCredentials.AsNoTracking()
+            .SingleAsync(candidate => candidate.Id == scenario.Credential!.Id);
+        Assert.Null(credential.ConsumedAtUtc);
+        Assert.Null(credential.RevokedAtUtc);
+        Assert.Equal(
+            0,
+            await db.AuditLogs.AsNoTracking()
+                .CountAsync(log => log.PatientId == scenario.PatientUser.Id));
+    }
+
     /// <summary>Rejecting by token creates no grant and makes the token unusable.</summary>
     [Fact]
     public async Task RejectByToken_ThenTheTokenCannotBeScannedAgain()
@@ -338,6 +404,81 @@ public sealed class QrScanAccessStateFlowTests : IClassFixture<MediPassApiFactor
             AccessRequestStatus.Rejected,
             (await db.AccessRequests.AsNoTracking()
                 .SingleAsync(request => request.Id == scenario.Request!.Id)).Status);
+    }
+
+    /// <summary>
+    /// Rejection revokes the token, so replaying it on the consuming path is gone (410) and can never create a
+    /// grant after the patient refused (FR-ACS-11, ADR-0011).
+    /// </summary>
+    [Fact]
+    public async Task ApproveByToken_AfterRejection_Returns410AndCreatesNoGrant()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync();
+        using var patientClient = _factory.CreateAuthenticatedClient(scenario.PatientUser);
+
+        using var rejectResponse = await patientClient.PostAsJsonAsync(
+            "/api/access-requests/token/reject",
+            new QrTokenRequest(scenario.QrToken!));
+        Assert.Equal(HttpStatusCode.NoContent, rejectResponse.StatusCode);
+
+        using var approveResponse = await patientClient.PostAsJsonAsync(
+            "/api/access-requests/token/approve",
+            new QrTokenRequest(scenario.QrToken!));
+
+        Assert.Equal(HttpStatusCode.Gone, approveResponse.StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(
+            AccessRequestStatus.Rejected,
+            (await db.AccessRequests.AsNoTracking()
+                .SingleAsync(request => request.Id == scenario.Request!.Id)).Status);
+        Assert.Equal(
+            0,
+            await db.AccessGrants.AsNoTracking()
+                .CountAsync(grant => grant.AppointmentId == scenario.Appointment.Id));
+        Assert.Equal(
+            0,
+            await db.AuditLogs.AsNoTracking()
+                .CountAsync(log => log.PatientId == scenario.PatientUser.Id
+                    && log.Action == AuditAction.AccessGrantCreated));
+    }
+
+    /// <summary>
+    /// Once the token has approved the request, rejecting with the same token is refused; the replay does not
+    /// revoke the live grant or answer the request a second time (FR-ACS-11, ADR-0011).
+    /// </summary>
+    [Fact]
+    public async Task RejectByToken_AfterApproval_Returns410AndKeepsTheGrant()
+    {
+        var scenario = await _factory.CreateVisitScenarioAsync();
+        using var patientClient = _factory.CreateAuthenticatedClient(scenario.PatientUser);
+
+        using var approveResponse = await patientClient.PostAsJsonAsync(
+            "/api/access-requests/token/approve",
+            new QrTokenRequest(scenario.QrToken!));
+        Assert.Equal(HttpStatusCode.OK, approveResponse.StatusCode);
+
+        using var rejectResponse = await patientClient.PostAsJsonAsync(
+            "/api/access-requests/token/reject",
+            new QrTokenRequest(scenario.QrToken!));
+
+        Assert.Equal(HttpStatusCode.Gone, rejectResponse.StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(
+            AccessRequestStatus.Approved,
+            (await db.AccessRequests.AsNoTracking()
+                .SingleAsync(request => request.Id == scenario.Request!.Id)).Status);
+
+        var grant = await db.AccessGrants.AsNoTracking()
+            .SingleAsync(candidate => candidate.AppointmentId == scenario.Appointment.Id);
+        Assert.Null(grant.EndedAtUtc);
+        Assert.Null(grant.EndReason);
+        Assert.Equal(
+            0,
+            await db.AuditLogs.AsNoTracking()
+                .CountAsync(log => log.PatientId == scenario.PatientUser.Id
+                    && log.Action == AuditAction.AccessRequestRejected));
     }
 
     /// <summary>A non-image part is refused with 415 before any decode is attempted.</summary>
