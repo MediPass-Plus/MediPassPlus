@@ -24,6 +24,9 @@ host :5114 ──► api:8080 ──► sqlserver:1433
                     └── migrate (one shot, exits 0)
 ```
 
+The same topology is drawn in
+[`Diagrams/MediPass_Docker_Topology.png`](../../Diagrams/MediPass_Docker_Topology.png).
+
 ## First run
 
 Prerequisites: Docker Desktop with the WSL 2 backend (or Docker Engine + Compose v2), about 4 GB of
