@@ -1,0 +1,176 @@
+<section class="record-form" aria-labelledby="record-form-heading">
+  <h2 id="record-form-heading">Diagnosis and prescription</h2>
+
+  @if (!isWritable()) {
+    <p class="notice" role="status">
+      Record writes are locked until the patient's access grant is active and the visit is in
+      progress.
+    </p>
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  @if (statusMessage(); as message) {
+    <p class="alert alert-success" role="status">{{ message }}</p>
+  }
+
+  <form class="form" [formGroup]="diagnosisForm" (ngSubmit)="saveDiagnosis()" novalidate>
+    <h3 class="form-heading">Diagnosis</h3>
+
+    <label class="field-label" for="diagnosis-description">Diagnosis description</label>
+    <textarea
+      id="diagnosis-description"
+      class="field-input"
+      formControlName="description"
+      rows="5"
+      [attr.maxlength]="descriptionMaxLength"
+      [attr.aria-invalid]="descriptionControl.invalid && descriptionControl.touched"
+      [attr.aria-describedby]="
+        descriptionControl.invalid && descriptionControl.touched
+          ? 'diagnosis-description-error'
+          : null
+      "
+    ></textarea>
+    <p class="field-hint">{{ descriptionControl.value.length }} / {{ descriptionMaxLength }}</p>
+
+    @if (descriptionControl.touched && descriptionControl.invalid) {
+      <p class="field-error" id="diagnosis-description-error">
+        @if (descriptionControl.hasError('maxlength')) {
+          The diagnosis must be {{ descriptionMaxLength }} characters or fewer.
+        } @else {
+          The diagnosis description is required.
+        }
+      </p>
+    }
+
+    <button class="button" type="submit" [disabled]="!isWritable() || savingDiagnosis()">
+      {{ savingDiagnosis() ? 'Saving…' : 'Save diagnosis' }}
+    </button>
+  </form>
+
+  <form class="form" [formGroup]="prescriptionForm" (ngSubmit)="savePrescription()" novalidate>
+    <h3 class="form-heading">Prescription</h3>
+
+    <label class="field-label" for="prescription-diagnosis">Add to diagnosis</label>
+    <select
+      id="prescription-diagnosis"
+      class="field-input"
+      [disabled]="!isWritable() || diagnoses().length === 0"
+      (change)="selectDiagnosis($event)"
+    >
+      <option value="">Select a saved diagnosis</option>
+      @for (diagnosis of diagnoses(); track diagnosis.id) {
+        <option [value]="diagnosis.id" [selected]="diagnosis.id === selectedDiagnosisId()">
+          {{ diagnosis.description }}
+        </option>
+      }
+    </select>
+
+    <label class="field-label" for="prescription-medicine">Medicine name</label>
+    <input
+      id="prescription-medicine"
+      class="field-input"
+      type="text"
+      formControlName="medicineName"
+      [attr.maxlength]="medicineNameMaxLength"
+      [attr.aria-invalid]="medicineNameControl.invalid && medicineNameControl.touched"
+      [attr.aria-describedby]="
+        medicineNameControl.invalid && medicineNameControl.touched
+          ? 'prescription-medicine-error'
+          : null
+      "
+    />
+
+    @if (medicineNameControl.touched && medicineNameControl.invalid) {
+      <p class="field-error" id="prescription-medicine-error">
+        @if (medicineNameControl.hasError('maxlength')) {
+          The medicine name must be {{ medicineNameMaxLength }} characters or fewer.
+        } @else {
+          The medicine name is required.
+        }
+      </p>
+    }
+
+    <label class="field-label" for="prescription-dosage">Dosage</label>
+    <input
+      id="prescription-dosage"
+      class="field-input"
+      type="text"
+      formControlName="dosage"
+      [attr.maxlength]="dosageMaxLength"
+      [attr.aria-invalid]="dosageControl.invalid && dosageControl.touched"
+      [attr.aria-describedby]="
+        dosageControl.invalid && dosageControl.touched ? 'prescription-dosage-error' : null
+      "
+    />
+
+    @if (dosageControl.touched && dosageControl.invalid) {
+      <p class="field-error" id="prescription-dosage-error">
+        @if (dosageControl.hasError('maxlength')) {
+          The dosage must be {{ dosageMaxLength }} characters or fewer.
+        } @else {
+          The dosage is required.
+        }
+      </p>
+    }
+
+    <label class="field-label" for="prescription-notes">Notes (optional)</label>
+    <textarea
+      id="prescription-notes"
+      class="field-input"
+      formControlName="notes"
+      rows="3"
+      [attr.maxlength]="notesMaxLength"
+      [attr.aria-invalid]="notesControl.invalid && notesControl.touched"
+      [attr.aria-describedby]="
+        notesControl.invalid && notesControl.touched ? 'prescription-notes-error' : null
+      "
+    ></textarea>
+
+    @if (notesControl.touched && notesControl.hasError('maxlength')) {
+      <p class="field-error" id="prescription-notes-error">
+        The notes must be {{ notesMaxLength }} characters or fewer.
+      </p>
+    }
+
+    <button
+      class="button"
+      type="submit"
+      [disabled]="!canSavePrescription() || savingPrescription()"
+    >
+      {{ savingPrescription() ? 'Saving…' : 'Save prescription' }}
+    </button>
+  </form>
+
+  <section class="history" aria-labelledby="visit-history-heading">
+    <h3 id="visit-history-heading">Saved in this visit</h3>
+
+    @if (diagnoses().length === 0) {
+      <p class="empty">No diagnosis has been saved for this visit yet.</p>
+    } @else {
+      <ol class="history-list">
+        @for (diagnosis of diagnoses(); track diagnosis.id) {
+          <li class="history-item">
+            <p class="history-description">{{ diagnosis.description }}</p>
+
+            @if (diagnosis.prescriptions.length > 0) {
+              <ul class="prescription-list">
+                @for (prescription of diagnosis.prescriptions; track prescription.id) {
+                  <li class="prescription-item">
+                    <span class="medicine">{{ prescription.medicineName }}</span>
+                    <span class="dosage">{{ prescription.dosage }}</span>
+                    @if (prescription.notes) {
+                      <span class="notes">{{ prescription.notes }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</section>
