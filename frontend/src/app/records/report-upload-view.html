@@ -1,0 +1,78 @@
+<section class="report-view" aria-labelledby="reports-heading">
+  <h2 id="reports-heading">Reports</h2>
+
+  @if (recordId() === null) {
+    <p class="notice" role="status">
+      Open a visit first: a report is uploaded to the record of that visit.
+    </p>
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  @if (statusMessage(); as message) {
+    <p class="alert alert-success" role="status">{{ message }}</p>
+  }
+
+  <div class="upload">
+    <label class="field-label" for="report-file">
+      Upload a report (PDF, JPEG or PNG, up to {{ maxSizeLabel }})
+    </label>
+    <input
+      #fileInput
+      id="report-file"
+      class="field-input"
+      type="file"
+      [attr.accept]="accept"
+      (change)="onFileSelected($event)"
+    />
+
+    @if (selectedFileName(); as name) {
+      <p class="selected">
+        Selected: <span class="file-name">{{ name }}</span>
+      </p>
+    }
+
+    @if (validationError(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+
+    <button type="button" class="button" [disabled]="!canUpload()" (click)="upload()">
+      {{ uploading() ? 'Uploading…' : 'Upload report' }}
+    </button>
+  </div>
+
+  <ul class="reports" aria-label="Stored reports">
+    @for (report of reports(); track report.id) {
+      <li class="report">
+        <div class="report-info">
+          <span class="report-type">{{ reportType(report) }}</span>
+          <span class="report-size">{{ reportSize(report) }}</span>
+          <span class="report-date">Uploaded {{ report.uploadedAtUtc | date: 'medium' }}</span>
+        </div>
+
+        <div class="report-actions">
+          <button
+            type="button"
+            class="button secondary view"
+            [disabled]="busyReportId() !== null"
+            (click)="view(report)"
+          >
+            View
+          </button>
+          <button
+            type="button"
+            class="button secondary download"
+            [disabled]="busyReportId() !== null"
+            (click)="download(report)"
+          >
+            Download
+          </button>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty">No reports have been uploaded.</li>
+    }
+  </ul>
+</section>
