@@ -1,0 +1,326 @@
+// Shared component classes for the MediPass+ identity (ADR-0016).
+//
+// Components may add layout styles locally, but the palette, typography, spacing, radii,
+// states and accessibility rules come from these classes and the tokens in _tokens.scss.
+
+.mp-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-2);
+}
+
+.mp-page-header__title {
+  font-size: var(--mp-font-size-3xl);
+}
+
+.mp-page-header__subtitle {
+  max-width: 70ch;
+  color: var(--mp-color-text-muted);
+  font-size: var(--mp-font-size-lg);
+}
+
+.mp-eyebrow {
+  color: var(--mp-color-primary);
+  font-size: var(--mp-font-size-sm);
+  font-weight: var(--mp-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mp-text-muted {
+  color: var(--mp-color-text-muted);
+}
+
+.mp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-space-2);
+  min-height: var(--mp-control-height);
+  padding: 0 var(--mp-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-color-primary);
+  color: var(--mp-color-on-primary);
+  font-weight: var(--mp-font-weight-semibold);
+  line-height: var(--mp-line-height-tight);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color var(--mp-transition-fast),
+    border-color var(--mp-transition-fast),
+    color var(--mp-transition-fast);
+}
+
+.mp-button:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--mp-color-primary-hover);
+  color: var(--mp-color-on-primary);
+}
+
+.mp-button:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--mp-color-primary-active);
+}
+
+.mp-button:disabled,
+.mp-button[aria-disabled='true'] {
+  border-color: var(--mp-color-border);
+  background: var(--mp-color-disabled-bg);
+  color: var(--mp-color-disabled-text);
+}
+
+.mp-button--secondary {
+  border-color: var(--mp-color-border);
+  background: var(--mp-color-surface-muted);
+  color: var(--mp-color-text);
+}
+
+.mp-button--secondary:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--mp-color-border);
+  color: var(--mp-color-text);
+}
+
+.mp-button--secondary:disabled,
+.mp-button--secondary[aria-disabled='true'] {
+  background: var(--mp-color-disabled-bg);
+  color: var(--mp-color-disabled-text);
+}
+
+.mp-button--ghost {
+  background: transparent;
+  color: var(--mp-color-primary);
+}
+
+.mp-button--ghost:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--mp-color-primary-soft);
+  color: var(--mp-color-primary-hover);
+}
+
+.mp-button--ghost:disabled,
+.mp-button--ghost[aria-disabled='true'] {
+  background: transparent;
+  color: var(--mp-color-disabled-text);
+}
+
+.mp-button--danger {
+  background: var(--mp-color-danger-text);
+  color: var(--mp-color-on-primary);
+}
+
+.mp-button--danger:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--mp-color-danger-strong);
+}
+
+.mp-button--danger:disabled,
+.mp-button--danger[aria-disabled='true'] {
+  border-color: var(--mp-color-border);
+  background: var(--mp-color-disabled-bg);
+  color: var(--mp-color-disabled-text);
+}
+
+.mp-button--sm {
+  min-height: 2.25rem;
+  padding: 0 var(--mp-space-3);
+  font-size: var(--mp-font-size-sm);
+}
+
+.mp-button--block {
+  width: 100%;
+}
+
+.mp-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-2);
+}
+
+.mp-field__label {
+  font-weight: var(--mp-font-weight-semibold);
+}
+
+.mp-field__control {
+  width: 100%;
+  min-height: var(--mp-control-height);
+  padding: var(--mp-space-2) var(--mp-space-3);
+  border: 1px solid var(--mp-color-border-strong);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-color-surface);
+  color: var(--mp-color-text);
+  transition:
+    border-color var(--mp-transition-fast),
+    box-shadow var(--mp-transition-fast);
+}
+
+.mp-field__control::placeholder {
+  color: var(--mp-color-text-subtle);
+}
+
+.mp-field__control:hover:not(:disabled) {
+  border-color: var(--mp-color-text-subtle);
+}
+
+.mp-field__control:focus {
+  border-color: var(--mp-color-primary);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--mp-color-focus-ring);
+}
+
+.mp-field__control:disabled {
+  background: var(--mp-color-disabled-bg);
+  color: var(--mp-color-disabled-text);
+}
+
+.mp-field__control[aria-invalid='true'] {
+  border-color: var(--mp-color-danger-text);
+}
+
+.mp-field__control[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--mp-color-danger-ring);
+}
+
+textarea.mp-field__control {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.mp-field__hint {
+  color: var(--mp-color-text-subtle);
+  font-size: var(--mp-font-size-sm);
+}
+
+.mp-field__error {
+  color: var(--mp-color-danger-text);
+  font-size: var(--mp-font-size-sm);
+}
+
+.mp-alert {
+  padding: var(--mp-space-3) var(--mp-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--mp-radius-md);
+}
+
+.mp-alert--success {
+  border-color: var(--mp-color-success-border);
+  background: var(--mp-color-success-bg);
+  color: var(--mp-color-success-text);
+}
+
+.mp-alert--danger {
+  border-color: var(--mp-color-danger-border);
+  background: var(--mp-color-danger-bg);
+  color: var(--mp-color-danger-text);
+}
+
+.mp-alert--warning {
+  border-color: var(--mp-color-warning-border);
+  background: var(--mp-color-warning-bg);
+  color: var(--mp-color-warning-text);
+}
+
+.mp-alert--info {
+  border-color: var(--mp-color-info-border);
+  background: var(--mp-color-info-bg);
+  color: var(--mp-color-info-text);
+}
+
+.mp-card {
+  overflow: hidden;
+  border: 1px solid var(--mp-color-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-color-surface);
+  box-shadow: var(--mp-shadow-sm);
+}
+
+.mp-card__header {
+  padding: var(--mp-space-4) var(--mp-space-5);
+  border-bottom: 1px solid var(--mp-color-border);
+}
+
+.mp-card__body {
+  padding: var(--mp-space-5);
+}
+
+.mp-card__footer {
+  padding: var(--mp-space-4) var(--mp-space-5);
+  border-top: 1px solid var(--mp-color-border);
+  background: var(--mp-color-surface-muted);
+}
+
+.mp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-space-1);
+  padding: 0.125rem var(--mp-space-2);
+  border-radius: var(--mp-radius-pill);
+  font-size: var(--mp-font-size-xs);
+  font-weight: var(--mp-font-weight-semibold);
+  line-height: var(--mp-line-height-normal);
+}
+
+.mp-badge--neutral {
+  background: var(--mp-color-surface-muted);
+  color: var(--mp-color-text-muted);
+}
+
+.mp-badge--brand {
+  background: var(--mp-color-primary-soft);
+  color: var(--mp-color-primary-active);
+}
+
+.mp-badge--success {
+  background: var(--mp-color-success-bg);
+  color: var(--mp-color-success-text);
+}
+
+.mp-badge--danger {
+  background: var(--mp-color-danger-bg);
+  color: var(--mp-color-danger-text);
+}
+
+.mp-badge--warning {
+  background: var(--mp-color-warning-bg);
+  color: var(--mp-color-warning-text);
+}
+
+.mp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mp-font-size-sm);
+}
+
+.mp-table th,
+.mp-table td {
+  padding: var(--mp-space-3) var(--mp-space-4);
+  border-bottom: 1px solid var(--mp-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mp-table th {
+  color: var(--mp-color-text-subtle);
+  font-size: var(--mp-font-size-xs);
+  font-weight: var(--mp-font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mp-table tbody tr:hover {
+  background: var(--mp-color-surface-muted);
+}
+
+.mp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-4);
+}
+
+.mp-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mp-space-3);
+}
