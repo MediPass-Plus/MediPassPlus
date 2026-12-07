@@ -1,0 +1,199 @@
+<section class="design-system" aria-labelledby="design-system-title">
+  <header class="mp-page-header">
+    <p class="mp-eyebrow">MediPass+ frontend foundation</p>
+    <h1 id="design-system-title" class="mp-page-header__title">Design system</h1>
+    <p class="mp-page-header__subtitle">
+      The shared visual language for every MediPass+ screen: clinical blue, neutral surfaces,
+      readable type and accessible states. Product screens consume these tokens and classes instead
+      of defining their own colors.
+    </p>
+  </header>
+
+  <section class="showcase" aria-labelledby="brand-heading">
+    <h2 id="brand-heading">Brand and typography</h2>
+    <div class="mp-card">
+      <div class="mp-card__body stack">
+        <p class="brand-line">
+          <span class="brand-mark" aria-hidden="true">MP</span>
+          <span>MediPass+</span>
+        </p>
+        <div class="stack">
+          <h3>Privacy-first medical history</h3>
+          <p class="mp-text-muted">
+            A doctor can read a patient's record only while a visit-scoped access grant is active.
+            The interface should feel calm, clinical and trustworthy, never decorative.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="color-heading">
+    <h2 id="color-heading">Color tokens</h2>
+    <p class="mp-text-muted">
+      Semantic tokens are the only colors a component should use. The values below are the light
+      theme; dark mode is out of scope until a separate decision.
+    </p>
+    <div class="swatches">
+      @for (token of colorTokens; track token.name) {
+        <div class="swatch">
+          <span class="swatch__chip" [style.background]="token.value" aria-hidden="true"></span>
+          <span class="swatch__name">{{ token.name }}</span>
+          <code class="swatch__value">{{ token.value }}</code>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="actions-heading">
+    <h2 id="actions-heading">Actions</h2>
+    <div class="mp-card">
+      <div class="mp-card__body stack">
+        <div class="row">
+          <button class="mp-button" type="button">Primary action</button>
+          <button class="mp-button mp-button--secondary" type="button">Secondary</button>
+          <button class="mp-button mp-button--ghost" type="button">Ghost</button>
+          <button class="mp-button mp-button--danger" type="button">Danger</button>
+          <button class="mp-button" type="button" disabled>Disabled</button>
+          <button class="mp-button mp-button--secondary" type="button" disabled>
+            Disabled secondary
+          </button>
+        </div>
+        <p class="mp-text-muted">
+          Primary actions keep a 44px target; compact actions stay at 36px and are reserved for
+          dense toolbars. Every control keeps a visible focus ring and a disabled state that does
+          not rely on color alone.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="forms-heading">
+    <h2 id="forms-heading">Form controls</h2>
+    <div class="mp-card">
+      <div class="mp-card__body form-grid">
+        <div class="mp-field">
+          <label class="mp-field__label" for="demo-name">Patient name</label>
+          <input
+            class="mp-field__control"
+            id="demo-name"
+            name="demo-name"
+            type="text"
+            value="Synthetic Patient"
+          />
+          <p class="mp-field__hint">The label is always visible; a placeholder is not a label.</p>
+        </div>
+
+        <div class="mp-field">
+          <label class="mp-field__label" for="demo-email">Email</label>
+          <input
+            class="mp-field__control"
+            id="demo-email"
+            name="demo-email"
+            type="email"
+            value="not-an-email"
+            aria-invalid="true"
+            aria-describedby="demo-email-error"
+          />
+          <p class="mp-field__error" id="demo-email-error">Enter a valid email address.</p>
+        </div>
+
+        <div class="mp-field">
+          <label class="mp-field__label" for="demo-notes">Visit notes</label>
+          <textarea class="mp-field__control" id="demo-notes" name="demo-notes" rows="3">
+Synthetic example only.</textarea>
+          <p class="mp-field__hint">
+            Never place real patient data in a demo, screenshot or test fixture.
+          </p>
+        </div>
+
+        <div class="mp-field">
+          <label class="mp-field__label" for="demo-disabled">Disabled field</label>
+          <input
+            class="mp-field__control"
+            id="demo-disabled"
+            name="demo-disabled"
+            type="text"
+            value="Read only"
+            disabled
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="feedback-heading">
+    <h2 id="feedback-heading">Feedback</h2>
+    <div class="stack">
+      <p class="mp-alert mp-alert--success" role="status">The report was uploaded.</p>
+      <p class="mp-alert mp-alert--danger" role="alert">The file type is not accepted.</p>
+      <p class="mp-alert mp-alert--warning" role="status">The access grant ends in 15 minutes.</p>
+      <p class="mp-alert mp-alert--info" role="status">
+        A new visit needs a new approval. An ended grant is never reused.
+      </p>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="content-heading">
+    <h2 id="content-heading">Content</h2>
+    <div class="mp-card">
+      <div class="mp-card__header">
+        <h3>Upcoming appointments</h3>
+      </div>
+      <div class="mp-card__body">
+        <table class="mp-table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>09:00</td>
+              <td>Synthetic Patient</td>
+              <td><span class="mp-badge mp-badge--success">Checked in</span></td>
+            </tr>
+            <tr>
+              <td>09:30</td>
+              <td>Synthetic Patient</td>
+              <td><span class="mp-badge mp-badge--neutral">Booked</span></td>
+            </tr>
+            <tr>
+              <td>10:00</td>
+              <td>Synthetic Patient</td>
+              <td><span class="mp-badge mp-badge--warning">Waiting</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mp-card__footer">
+        <span class="mp-text-muted">Synthetic data only.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="showcase" aria-labelledby="tokens-heading">
+    <h2 id="tokens-heading">Spacing and radius</h2>
+    <p class="mp-text-muted">
+      The spacing scale is 4px based. Component padding and gaps come from these steps; arbitrary
+      pixel values are a review finding.
+    </p>
+    <div class="token-grid">
+      @for (token of spacingTokens; track token.name) {
+        <div class="token">
+          <span class="token__bar" [style.width]="token.value" aria-hidden="true"></span>
+          <span class="token__name">{{ token.name }}</span>
+          <code class="token__value">{{ token.value }}</code>
+        </div>
+      }
+    </div>
+    <div class="row">
+      <span class="radius-sample radius-sample--sm">4px</span>
+      <span class="radius-sample radius-sample--md">8px</span>
+      <span class="radius-sample radius-sample--lg">12px</span>
+      <span class="radius-sample radius-sample--pill">Pill</span>
+    </div>
+  </section>
+</section>

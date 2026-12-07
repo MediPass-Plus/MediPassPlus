@@ -191,7 +191,8 @@ and deactivation is proved to block login and refresh immediately while an alrea
 until it expires (ADR-0003 decision 5). The same PR folds the remaining raw `400` bodies of public registration and
 admin creation into the shared `ProblemDetails` envelope (ADR-0010); validation failures keep the
 `ValidationProblemDetails` `errors` bag, and every controller-level refusal has a stable title and a safe detail.
-The frontend is the untouched Angular welcome page.
+The frontend now has a shared identity shell and a `/design-system` reference page built on the tokens in
+`frontend/src/styles/` (ADR-0016, Accepted); the product screens are still being built in the record-module PRs.
 Everything the README or the planning document describes
 as planned is a target, not a fact. Trust the code, the `.csproj` files and `package.json` over prose.
 
