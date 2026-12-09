@@ -27,8 +27,9 @@ bld/
 project.lock.json
 project.fragment.lock.json
 artifacts/*
-# D6 deliverable: the project infographic is tracked on purpose
+# D6 deliverables: the infographic and the discussion deck are tracked on purpose
 !artifacts/infographic/
+!artifacts/discussion/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt

@@ -35,14 +35,7 @@ body{
 /* ---------- header ---------- */
 .topbar{position:absolute;left:72px;right:72px;top:40px;height:72px;display:flex;align-items:center;justify-content:space-between;}
 .brand{display:flex;align-items:center;gap:16px;}
-.mark{
-  width:54px;height:54px;border-radius:15px;position:relative;
-  background:linear-gradient(140deg,#0B2A6F 0%,#2457E6 52%,#6D3DF5 100%);
-  box-shadow:0 10px 24px -12px rgba(36,87,230,.65),inset 0 1px 0 rgba(255,255,255,.35);
-  display:flex;align-items:center;justify-content:center;
-}
-.mark span{font-size:28px;font-weight:800;color:#fff;line-height:1;letter-spacing:-.02em;margin-top:-1px;}
-.mark::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#7FE3FF;right:-2px;top:-2px;box-shadow:0 0 0 3px #F6F8FD;}
+.depi-logo{height:58px;width:auto;display:block;}
 .wordmark{line-height:1;}
 .wordmark .depi{font-size:31px;font-weight:800;letter-spacing:.24em;color:var(--deep);}
 .wordmark .sub{margin-top:7px;font-size:10px;font-weight:600;letter-spacing:.19em;color:var(--muted);text-transform:uppercase;}
