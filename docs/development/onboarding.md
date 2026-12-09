@@ -121,7 +121,9 @@ From `frontend/`:
 ```powershell
 npm ci
 npm run build
-npm test -- --watch=false
+$env:CI='true'
+npm test
+Remove-Item Env:CI
 ```
 
 Verified on 2026-10-29 (scaffold state, nothing implemented yet):
@@ -131,7 +133,10 @@ Verified on 2026-10-29 (scaffold state, nothing implemented yet):
 | `dotnet build --configuration Release` | Build succeeded, **0 warnings, 0 errors** |
 | `dotnet test --no-build --configuration Release` | **2 tests, 2 passed**: 1 in `MediPassPlus.Domain.Tests`, 1 in `MediPassPlus.Application.Tests` |
 | `npm run build` | "Application bundle generation complete", output in `frontend/dist/frontend` |
-| `npm test -- --watch=false` | Vitest 5.0.5: **1 test file, 2 tests passed** |
+| `CI=true npm test` | Vitest 5.0.5: **1 test file, 2 tests passed** |
+
+Angular 22's `@angular/build:unit-test` builder in this repository rejects `--watch`; `CI=true npm test` makes the run
+single-shot (re-verified 2026-12-10). The counts above are the 2026-10-29 placeholder state; the F2 suite is larger.
 
 These are placeholder tests. The numbers will change as modules land — treat them as a smoke check, not a target.
 
@@ -193,8 +198,9 @@ healthy. It is read-only:
 
 > Perform a read-only check of this checkout. Confirm the current branch and `git status`, run
 > `dotnet build --configuration Release`, `dotnet test --no-build --configuration Release` and, in `frontend/`,
-> `npm run build` and `npm test -- --watch=false`. Report the exact commands and their real results, then list any
-> ADRs that are still Proposed and any secret or database that is missing. Do not modify, stage or commit anything.
+> `npm run build` and `$env:CI='true'; npm test; Remove-Item Env:CI`. Report the exact commands and their real
+> results, then list any ADRs that are still Proposed and any secret or database that is missing. Do not modify, stage
+> or commit anything.
 
 **B. Implement a Jira task.** Use `docs/development/task-prompt.md` for every ticket: copy it, fill in the
 placeholders, and paste it as the first message of a new session.

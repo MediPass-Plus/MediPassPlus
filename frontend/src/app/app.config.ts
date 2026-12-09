@@ -3,14 +3,15 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
+import { authInterceptor } from './auth/auth.interceptor';
 import { errorInterceptor } from './core/error.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    // F2 adds its token/refresh interceptor after this one in the chain; the error interceptor stays
-    // outermost so a refreshable 401 is never toasted before the refresh gets its chance (MP-56 step 3).
-    provideHttpClient(withInterceptors([errorInterceptor])),
+    // Order matters: the error interceptor stays outermost so a refreshable 401 is never toasted before the auth
+    // interceptor gets its one refresh attempt (MP-56, MP-57).
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
     provideRouter(routes, withComponentInputBinding()),
   ],
 };

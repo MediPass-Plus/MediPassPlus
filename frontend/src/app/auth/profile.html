@@ -1,0 +1,198 @@
+<section class="auth auth--wide" aria-labelledby="profile-heading">
+  <header class="auth__header">
+    <p class="mp-eyebrow">Your account</p>
+    <h1 id="profile-heading">Profile and password</h1>
+    <p class="mp-text-muted">
+      The account is taken from your access token. You can change your name, phone number and
+      password here; your email and role are read-only.
+    </p>
+  </header>
+
+  @if (loading()) {
+    <p class="mp-alert mp-alert--info" role="status">Loading your profile…</p>
+  } @else if (loadError(); as message) {
+    <div class="mp-alert mp-alert--danger" role="alert">
+      <p>{{ message }}</p>
+      <button class="mp-button mp-button--secondary mp-button--sm" type="button" (click)="load()">
+        Try again
+      </button>
+    </div>
+  } @else if (profile(); as account) {
+    <section class="auth__card" aria-labelledby="profile-details-heading">
+      <h2 id="profile-details-heading" class="auth__section-title">Account details</h2>
+
+      <dl class="auth__meta">
+        <div class="auth__meta-row">
+          <dt>Email</dt>
+          <dd>{{ account.email }}</dd>
+        </div>
+        <div class="auth__meta-row">
+          <dt>Role</dt>
+          <dd>
+            <span class="mp-badge mp-badge--brand">{{ account.role }}</span>
+          </dd>
+        </div>
+      </dl>
+
+      @if (saveError(); as message) {
+        <p class="mp-alert mp-alert--danger" role="alert">{{ message }}</p>
+      }
+
+      @if (saved()) {
+        <p class="mp-alert mp-alert--success" role="status">Your profile was saved.</p>
+      }
+
+      <form class="auth__form" (submit)="save($event)" novalidate>
+        <div class="mp-field">
+          <label class="mp-field__label" for="profile-full-name">Full name</label>
+          <input
+            id="profile-full-name"
+            class="mp-field__control"
+            name="fullName"
+            type="text"
+            autocomplete="name"
+            [value]="fullName()"
+            (input)="onFullNameInput($event)"
+            [attr.aria-invalid]="fieldError(profileFieldErrors(), 'fullName') !== null"
+            [attr.aria-describedby]="
+              fieldError(profileFieldErrors(), 'fullName') ? 'profile-full-name-error' : null
+            "
+            required
+          />
+          @if (fieldError(profileFieldErrors(), 'fullName'); as message) {
+            <p id="profile-full-name-error" class="mp-field__error">{{ message }}</p>
+          }
+        </div>
+
+        <div class="mp-field">
+          <label class="mp-field__label" for="profile-phone">Phone number</label>
+          <input
+            id="profile-phone"
+            class="mp-field__control"
+            name="phoneNumber"
+            type="tel"
+            autocomplete="tel"
+            placeholder="Optional"
+            [value]="phoneNumber()"
+            (input)="onPhoneInput($event)"
+            [attr.aria-invalid]="fieldError(profileFieldErrors(), 'phoneNumber') !== null"
+            [attr.aria-describedby]="
+              fieldError(profileFieldErrors(), 'phoneNumber')
+                ? 'profile-phone-error'
+                : 'profile-phone-hint'
+            "
+          />
+          @if (fieldError(profileFieldErrors(), 'phoneNumber'); as message) {
+            <p id="profile-phone-error" class="mp-field__error">{{ message }}</p>
+          } @else {
+            <p id="profile-phone-hint" class="mp-field__hint">
+              Optional, 7 to 15 digits with an optional leading +. Changing it clears its verified
+              state.
+            </p>
+          }
+        </div>
+
+        <div class="auth__actions">
+          <button class="mp-button" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="auth__card" aria-labelledby="profile-password-heading">
+      <h2 id="profile-password-heading" class="auth__section-title">Change password</h2>
+      <p class="mp-text-muted">
+        Changing the password signs out every session of this account, including this one. You will
+        sign in again with the new password.
+      </p>
+
+      @if (passwordError(); as message) {
+        <p class="mp-alert mp-alert--danger" role="alert">{{ message }}</p>
+      }
+
+      <form class="auth__form" (submit)="changePassword($event)" novalidate>
+        <div class="mp-field">
+          <label class="mp-field__label" for="profile-current-password">Current password</label>
+          <input
+            id="profile-current-password"
+            class="mp-field__control"
+            name="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            [value]="currentPassword()"
+            (input)="currentPassword.set($any($event.target).value)"
+            [attr.aria-invalid]="fieldError(passwordFieldErrors(), 'currentPassword') !== null"
+            [attr.aria-describedby]="
+              fieldError(passwordFieldErrors(), 'currentPassword')
+                ? 'profile-current-password-error'
+                : null
+            "
+            required
+          />
+          @if (fieldError(passwordFieldErrors(), 'currentPassword'); as message) {
+            <p id="profile-current-password-error" class="mp-field__error">{{ message }}</p>
+          }
+        </div>
+
+        <div class="auth__grid auth__grid--two">
+          <div class="mp-field">
+            <label class="mp-field__label" for="profile-new-password">New password</label>
+            <input
+              id="profile-new-password"
+              class="mp-field__control"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              [value]="newPassword()"
+              (input)="newPassword.set($any($event.target).value)"
+              [attr.aria-invalid]="fieldError(passwordFieldErrors(), 'newPassword') !== null"
+              [attr.aria-describedby]="
+                fieldError(passwordFieldErrors(), 'newPassword')
+                  ? 'profile-new-password-error'
+                  : 'profile-new-password-hint'
+              "
+              required
+            />
+            @if (fieldError(passwordFieldErrors(), 'newPassword'); as message) {
+              <p id="profile-new-password-error" class="mp-field__error">{{ message }}</p>
+            } @else {
+              <p id="profile-new-password-hint" class="mp-field__hint">{{ passwordHint }}</p>
+            }
+          </div>
+
+          <div class="mp-field">
+            <label class="mp-field__label" for="profile-confirm-password"
+              >Confirm new password</label
+            >
+            <input
+              id="profile-confirm-password"
+              class="mp-field__control"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              [value]="confirmPassword()"
+              (input)="confirmPassword.set($any($event.target).value)"
+              [attr.aria-invalid]="fieldError(passwordFieldErrors(), 'confirmPassword') !== null"
+              [attr.aria-describedby]="
+                fieldError(passwordFieldErrors(), 'confirmPassword')
+                  ? 'profile-confirm-password-error'
+                  : null
+              "
+              required
+            />
+            @if (fieldError(passwordFieldErrors(), 'confirmPassword'); as message) {
+              <p id="profile-confirm-password-error" class="mp-field__error">{{ message }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="auth__actions">
+          <button class="mp-button" type="submit" [disabled]="changing()">
+            {{ changing() ? 'Changing…' : 'Change password' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+</section>

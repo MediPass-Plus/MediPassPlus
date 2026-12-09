@@ -1,7 +1,8 @@
 # Frontend guide
 
 The Angular app lives in `frontend/`. It is a standalone, zoneless Angular 22 application. This guide is the F1 /
-MP-56 handoff: how to add a page or a service without duplicating the shell or the API plumbing.
+MP-56 and F2 / MP-57 handoff: how to add a page or a service without duplicating the shell, the API plumbing or the
+session.
 
 ## Run it
 
@@ -70,9 +71,13 @@ still render field errors from `error.error.errors` or call `ApiService.toProble
    {
      path: 'patient/example',
      loadComponent: () => import('./patient/example').then((m) => m.Example),
+     canActivate: [patientGuard],
      title: 'Example - MediPass+',
    }
    ```
+
+   Pick the guard for the area (`patientGuard`, `doctorGuard`, `staffGuard`, `adminGuard`) or `authGuard` for a
+   screen any signed-in role may open. A public screen needs no guard.
 
 3. Add a nav link in `src/app/app.html` only if the page is a top-level area.
 4. Use the shared classes (`mp-page-header`, `mp-card`, `mp-button`, `mp-field`, `mp-alert`, ...) and the tokens in
@@ -80,23 +85,47 @@ still render field errors from `error.error.errors` or call `ApiService.toProble
 5. Use `app-loading-spinner`, `app-empty-state` and `app-confirmation-dialog` instead of copying those states.
 6. Add a smoke spec that renders the component and settles with `await fixture.whenStable()`.
 
-## Auth header contract (F2 / MP-57)
+## Sessions, auth and guards (F2 / MP-57)
 
-F1 registers `provideHttpClient(withInterceptors([errorInterceptor]))`. F2 adds its auth interceptor after it in
-`src/app/app.config.ts`:
+The token pair is kept in `sessionStorage` by `AuthSession` (`src/app/auth/auth-session.ts`). The trade-off, the
+rejected alternatives and the future httpOnly-cookie direction are recorded in ADR-0017. Never read or write a token
+key outside `AuthSession`, and never put a token in `localStorage`, a URL, a toast or a log (FR-PRV-08).
+
+`AuthService` owns the account calls: login, Patient registration, refresh, logout, profile, profile update and
+change-password. It uses `ApiService`; do not inject `HttpClient` for these routes.
+
+Routes and guards (`src/app/auth/auth.guard.ts`):
+
+- `authGuard` protects `/profile`; a signed-out visitor goes to `/login?returnUrl=...`.
+- `patientGuard`, `doctorGuard`, `staffGuard` and `adminGuard` protect the four areas and send a signed-in account to
+  its own landing route (`landingRoute` in `auth-routes.ts`) when it opens another role's area.
+- `guestGuard` keeps a signed-in account away from `/login` and `/register`.
+
+An expired access token still counts as signed in: the first API call refreshes it. Only a session with no token at
+all is sent to login by a guard.
+
+Interceptor order (`src/app/app.config.ts`):
 
 ```ts
 provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
 ```
 
-Interceptors are ordered outermost first: the first entry wraps the rest, and a response error reaches the last
-entry first. Keep `errorInterceptor` first so the auth interceptor sees a `401` and refreshes before the failure
-reaches the toast. The auth interceptor is the only place that attaches `Authorization: Bearer <access token>` to
-`/api` requests. It refreshes once on `401` and retries the original request; when the refresh fails it redirects to
-`/login` and rethrows, so the outer error interceptor shows the final message and a successful refresh shows none.
+Interceptors are ordered outermost first. Keep `errorInterceptor` first so the auth interceptor sees a `401` and
+refreshes before the failure reaches the toast. The auth interceptor is the only place that attaches
+`Authorization: Bearer <access token>` to API URLs. It refreshes once on `401` through `AuthRefreshCoordinator`,
+retries the original request with the new token, and on refusal clears the session and navigates to
+`/login?returnUrl=...&expired=1`. Sign-in, register, refresh and logout carry `SKIP_AUTH_REFRESH`; account screens
+carry `SILENT_REQUEST` and render their own errors.
 
-F2 also owns the login/register pages, the four role guards and the session-expiry redirect. Until F2 lands, the
-shell is anonymous and the protected endpoints will answer `401`.
+Screens:
+
+- `/login` signs any role in and opens `returnUrl` or the role's landing screen.
+- `/register` creates a Patient only; the role is not a form field and the API refuses any other value.
+- `/profile` edits the caller's name and phone number and changes the password. A password change revokes every
+  refresh token of the account, so the page clears the local session and returns to login with a notice.
+
+The auth specs cover the session, service, interceptor (token attach, single-flight refresh, retry, refusal
+redirect), the guards and the three screens.
 
 ## Paging
 
@@ -107,12 +136,15 @@ which returns one bounded clinic-local day.
 ## Tests and build
 
 ```powershell
-npm test -- --watch=false
+$env:CI='true'
+npm test
+Remove-Item Env:CI
 npm run build
 ```
 
-The unit tests use Vitest + jsdom. Settle rendering with `await fixture.whenStable()`, not `detectChanges()`. `ng
-test` accepts only Angular builder flags; Vitest flags such as `--pool` are refused.
+The unit tests use Vitest + jsdom. Settle rendering with `await fixture.whenStable()`, not `detectChanges()`. Angular
+22's `@angular/build:unit-test` builder in this repository has no usable `--watch` flag; `CI=true` makes the run
+single-shot. To run one area, add `--include src/app/auth`; to run by test name, add `--filter "AuthSession"`.
 
 ## Adding a package
 

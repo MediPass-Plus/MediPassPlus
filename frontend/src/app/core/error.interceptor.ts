@@ -10,8 +10,9 @@ import { SILENT_REQUEST } from './silent-request';
  * Turns a failed API call into one user-friendly toast and rethrows the original error so the caller can
  * still render inline field errors or its own empty state (MP-56, ADR-0010).
  *
- * Background checks mark their request with `SILENT_REQUEST`. A 401 is left to F2's token interceptor for the
- * refresh-and-redirect behaviour; until F2 lands, the generic message is the honest one.
+ * Background checks and account forms mark their request with `SILENT_REQUEST`, because they render their own
+ * refusal. A 401 that reaches this interceptor has already failed the auth interceptor's one refresh attempt, so the
+ * generic session message is the honest one (MP-57).
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   if (request.context.get(SILENT_REQUEST)) {
@@ -26,7 +27,11 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         const details = parseProblemDetails(error);
         const retryAfter = retryAfterSeconds(error);
 
-        toast.show(messageFor(error, details, retryAfter), kindFor(error), retryAfter === null ? 6000 : 9000);
+        toast.show(
+          messageFor(error, details, retryAfter),
+          kindFor(error),
+          retryAfter === null ? 6000 : 9000,
+        );
       }
 
       return throwError(() => error);
