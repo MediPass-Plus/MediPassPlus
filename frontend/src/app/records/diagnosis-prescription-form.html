@@ -8,6 +8,13 @@
     </p>
   }
 
+  @if (isPostCompletionWindow()) {
+    <p class="notice" role="status">
+      The visit is completed. Record writes stay open for 15 minutes after completion, then the
+      grant ends and this form locks.
+    </p>
+  }
+
   @if (errorMessage(); as message) {
     <p class="alert alert-error" role="alert">{{ message }}</p>
   }

@@ -227,6 +227,67 @@ describe('DiagnosisPrescriptionForm', () => {
       { id: 'prescription-1', medicineName: 'Paracetamol', dosage: '500 mg', notes: null },
     ]);
     expect(text('.alert-success')).toContain('Prescription saved');
+    expect(component.medicineNameControl.value).toBe('');
+    expect(component.dosageControl.value).toBe('');
+    expect(component.notesControl.value).toBe('');
+  });
+
+  it('resets both forms and the selection when the appointment changes', async () => {
+    await render('Active', 'InVisit', [savedDiagnosis]);
+
+    component.descriptionControl.setValue('Patient A diagnosis');
+    component.selectDiagnosis({ target: { value: 'diagnosis-1' } } as unknown as Event);
+    component.medicineNameControl.setValue('Paracetamol');
+
+    fixture.componentRef.setInput('appointmentId', 8);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.descriptionControl.value).toBe('');
+    expect(component.medicineNameControl.value).toBe('');
+    expect(component.selectedDiagnosisId()).toBeNull();
+    expect(component.diagnoses()).toHaveLength(0);
+  });
+
+  it('blocks a prescription when the selected diagnosis is no longer on screen', async () => {
+    await render('Active', 'InVisit', [savedDiagnosis]);
+    component.selectDiagnosis({ target: { value: 'diagnosis-1' } } as unknown as Event);
+    component.medicineNameControl.setValue('Paracetamol');
+    component.dosageControl.setValue('500 mg');
+
+    fixture.componentRef.setInput('initialDiagnoses', []);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.selectedDiagnosis()).toBeNull();
+    expect(component.canSavePrescription()).toBe(false);
+
+    submitForm(1);
+
+    expect(service.createPrescription).not.toHaveBeenCalled();
+  });
+
+  it('shows only the current appointment rows when the parent passes the full record history', async () => {
+    const earlierVisit: DiagnosisHistoryItem = {
+      ...savedDiagnosis,
+      id: 'diagnosis-patient-a',
+      appointmentId: 99,
+      description: 'Earlier visit diagnosis',
+    };
+
+    await render('Active', 'InVisit', [earlierVisit, savedDiagnosis]);
+
+    expect(component.diagnoses()).toHaveLength(1);
+    expect(component.diagnoses()[0].id).toBe('diagnosis-1');
+  });
+
+  it('explains the still-open form during the post-completion grace window', async () => {
+    await render('Active', 'Completed');
+
+    expect(component.isPostCompletionWindow()).toBe(true);
+    expect(text('.notice')).toContain('15 minutes');
   });
 
   it('rejects a blank medicine and a dosage or note over the limit', async () => {

@@ -108,16 +108,35 @@ export class DiagnosisPrescriptionForm {
     }),
   });
 
-  /** The visit history shown under the form, seeded from the parent and updated on every successful save. */
-  readonly diagnoses = linkedSignal(() =>
-    this.initialDiagnoses().map((diagnosis) => ({
-      ...diagnosis,
-      prescriptions: [...diagnosis.prescriptions],
-    })),
-  );
+  /**
+   * The history shown under the form: the parent's list filtered to the current appointment, so a parent that passes
+   * the patient's full record history can never show an earlier visit under this heading.
+   */
+  readonly diagnoses = linkedSignal(() => {
+    const appointmentId = this.appointmentId();
+
+    return this.initialDiagnoses()
+      .filter((diagnosis) => diagnosis.appointmentId === appointmentId)
+      .map((diagnosis) => ({
+        ...diagnosis,
+        prescriptions: [...diagnosis.prescriptions],
+      }));
+  });
 
   /** The diagnosis the next prescription is attached to. */
   readonly selectedDiagnosisId = signal<string | null>(null);
+
+  /**
+   * The selection resolved against the current list. A parent that replaces `initialDiagnoses` can leave the raw id
+   * pointing at a diagnosis that is no longer on screen; resolving here makes that selection unsavable.
+   */
+  readonly selectedDiagnosis = computed(() => {
+    const selectedId = this.selectedDiagnosisId();
+
+    return selectedId === null
+      ? null
+      : (this.diagnoses().find((diagnosis) => diagnosis.id === selectedId) ?? null);
+  });
 
   protected readonly savingDiagnosis = signal(false);
   protected readonly savingPrescription = signal(false);
@@ -129,11 +148,28 @@ export class DiagnosisPrescriptionForm {
     isRecordWritable(this.grantStatus(), this.appointmentStatus()),
   );
 
+  /** True while the visit is completed but the grant is still inside its 15-minute post-completion window. */
+  readonly isPostCompletionWindow = computed(
+    () => this.isWritable() && this.appointmentStatus() === 'Completed',
+  );
+
   readonly canSavePrescription = computed(
-    () => this.isWritable() && this.selectedDiagnosisId() !== null,
+    () => this.isWritable() && this.selectedDiagnosis() !== null,
   );
 
   constructor() {
+    effect(() => {
+      // Reset everything that belongs to one appointment when the parent swaps the appointment (route reuse).
+      this.appointmentId();
+      this.diagnosisForm.reset({ description: '' });
+      this.prescriptionForm.reset({ medicineName: '', dosage: '', notes: '' });
+      this.selectedDiagnosisId.set(null);
+      this.errorMessage.set(null);
+      this.statusMessage.set(null);
+      this.savingDiagnosis.set(false);
+      this.savingPrescription.set(false);
+    });
+
     effect(() => {
       const writable = this.isWritable();
 
@@ -223,11 +259,13 @@ export class DiagnosisPrescriptionForm {
   }
 
   savePrescription(): void {
-    const diagnosisId = this.selectedDiagnosisId();
+    const diagnosis = this.selectedDiagnosis();
 
-    if (!this.isWritable() || diagnosisId === null || this.savingPrescription()) {
+    if (!this.isWritable() || diagnosis === null || this.savingPrescription()) {
       return;
     }
+
+    const diagnosisId = diagnosis.id;
 
     if (this.prescriptionForm.invalid) {
       this.prescriptionForm.markAllAsTouched();
