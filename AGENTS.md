@@ -191,7 +191,17 @@ and deactivation is proved to block login and refresh immediately while an alrea
 until it expires (ADR-0003 decision 5). The same PR folds the remaining raw `400` bodies of public registration and
 admin creation into the shared `ProblemDetails` envelope (ADR-0010); validation failures keep the
 `ValidationProblemDetails` `errors` bag, and every controller-level refusal has a stable title and a safe detail.
-The frontend is the untouched Angular welcome page.
+The frontend has a shared identity shell and a `/design-system` reference page built on the tokens in
+`frontend/src/styles/` (ADR-0016, Accepted). MP-56 adds the F1 shell: a header/menu/footer layout, the role-area
+routes `/patient`, `/doctor`, `/staff` and `/admin` with placeholders, an `ApiService` on
+`environment.apiBaseUrl` (`http://localhost:5114` in development; the API's CORS policy names
+`http://localhost:4200`, and there is no dev-server proxy), a ProblemDetails error interceptor with a toast host,
+shared loading/empty/confirmation components, and a footer API status that calls
+`GET api/clinics?page=1&pageSize=1`. The how-to is `docs/development/frontend-guide.md`. MP-57 adds the account
+surface: `/login`, patient-only `/register` and `/profile`, ProblemDetails and inline validation, the four role
+guards, a `sessionStorage` session, a Bearer interceptor that refreshes once on `401`, a single-flight refresh
+coordinator that prevents a rotated token from being presented twice, and the session-expiry return to login
+(ADR-0017, Accepted). The product screens are still being built in the record-module PRs.
 Everything the README or the planning document describes
 as planned is a target, not a fact. Trust the code, the `.csproj` files and `package.json` over prose.
 
@@ -513,6 +523,9 @@ exists, the sentence that says it does not is a bug, and a reader who trusts it 
 - C#: 4 spaces, file-scoped namespaces, `System` usings first, nullable enabled (`.editorconfig`).
 - Frontend: 2 spaces, Prettier `singleQuote` + width 100, standalone components, zoneless. Specs settle rendering
   with `await fixture.whenStable()`, not `detectChanges()`.
+- Frontend API calls go through `ApiService` and `environment.apiBaseUrl`; never hard-code an API origin and do not
+  add a dev-server proxy. The shell, error interceptor and shared components are documented in
+  `docs/development/frontend-guide.md`.
 - Paging everywhere: default 20, maximum 50 (NFR-PRF-04). Validate the page size instead of trusting it. The
   doctor's daily schedule (`GET api/doctors/me/schedule`) is the one documented exception: one clinic-local day for
   one doctor is a bounded set, so it returns the whole day ordered by start.
@@ -564,8 +577,10 @@ Frontend, from `frontend/`:
 npm ci
 npm start                                   # http://localhost:4200
 npm run build
-npm test -- --watch=false                   # Vitest; without --watch=false it stays in watch mode
-npm test -- --watch=false src/app/app.spec.ts
+$env:CI='true'                              # single-shot test run; this builder rejects --watch
+npm test
+npm test -- --include src/app/auth
+Remove-Item Env:CI
 ```
 
 Migrations — **only with approval**:
@@ -580,8 +595,9 @@ dotnet ef database update --project src/MediPassPlus.Infrastructure --startup-pr
 - `dotnet-ef` 10.0.11 is installed as a global tool. Migrations live in `src/MediPassPlus.Infrastructure/Migrations/`;
   do not pass `--output-dir`, or EF creates a second snapshot. The tools print a version-mismatch warning against the
   10.0.14 runtime; it is not a build failure.
-- `ng test` accepts only Angular builder flags. Vitest flags fail (`--pool` → "Unknown argument"); `--watch=false` and
-  a spec path are the supported ones. A cold run can also die with `Failed to start forks worker` before any test
+- `ng test` accepts only Angular builder flags. Vitest flags fail (`--pool` → "Unknown argument"). This builder has
+  no usable `--watch` flag either: set `CI=true` for a single run and use `--include <path>` or `--filter <regex>` to
+  narrow it. A cold run can also die with `Failed to start forks worker` before any test
   executes. Do not treat a passing rerun as the fix: record the original failure, check that no stale Node/Vitest worker
   is holding the workspace and that `node_modules` is complete, then rerun and report the rerun as a separate result.
   An intermittent failure that disappears is still a finding, not a green test run.

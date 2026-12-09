@@ -1,0 +1,96 @@
+/**
+ * The account form style shared by login, register and profile (MP-57). The palette, controls and alerts come from
+ * `frontend/src/styles/`; these rules only lay the forms out (ADR-0016).
+ */
+
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-6);
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+
+.auth--wide {
+  max-width: 46rem;
+}
+
+.auth__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-5);
+  padding: var(--mp-space-6);
+  border: 1px solid var(--mp-color-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-color-surface);
+  box-shadow: var(--mp-shadow-sm);
+}
+
+.auth__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-2);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-4);
+}
+
+.auth__grid {
+  display: grid;
+  gap: var(--mp-space-4);
+}
+
+.auth__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mp-space-3);
+}
+
+.auth__switch {
+  margin: 0;
+  text-align: center;
+  color: var(--mp-color-text-muted);
+  font-size: var(--mp-font-size-sm);
+}
+
+.auth__meta {
+  display: grid;
+  gap: var(--mp-space-3);
+  margin: 0;
+  padding: var(--mp-space-4);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-color-surface-muted);
+}
+
+.auth__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mp-space-2);
+}
+
+.auth__meta dt {
+  color: var(--mp-color-text-muted);
+  font-size: var(--mp-font-size-sm);
+}
+
+.auth__meta dd {
+  margin: 0;
+  font-weight: var(--mp-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.auth__section-title {
+  font-size: var(--mp-font-size-xl);
+}
+
+@media (min-width: 40rem) {
+  .auth__grid--two {
+    grid-template-columns: 1fr 1fr;
+  }
+}

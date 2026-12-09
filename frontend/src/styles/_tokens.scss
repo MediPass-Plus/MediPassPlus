@@ -1,0 +1,131 @@
+// MediPass+ design tokens (ADR-0016).
+//
+// Components consume the semantic tokens (--mp-color-*, --mp-space-*, --mp-radius-*, ...),
+// never the raw palette values. The raw scale exists here so one theme change is a single edit.
+
+:root {
+  color-scheme: light;
+
+  // Typeface. No web font is downloaded: the privacy-first app keeps the request surface small and
+  // uses the platform UI font when Inter is not installed.
+  --mp-font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mp-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  --mp-font-size-xs: 0.75rem;
+  --mp-font-size-sm: 0.875rem;
+  --mp-font-size-md: 1rem;
+  --mp-font-size-lg: 1.125rem;
+  --mp-font-size-xl: 1.25rem;
+  --mp-font-size-2xl: 1.5rem;
+  --mp-font-size-3xl: 2rem;
+
+  --mp-line-height-tight: 1.25;
+  --mp-line-height-normal: 1.5;
+  --mp-line-height-relaxed: 1.7;
+
+  --mp-font-weight-regular: 400;
+  --mp-font-weight-medium: 500;
+  --mp-font-weight-semibold: 600;
+  --mp-font-weight-bold: 700;
+
+  // Raw palette. The only place a hex value belongs.
+  --mp-blue-50: #eff6ff;
+  --mp-blue-100: #dbeafe;
+  --mp-blue-600: #1a56db;
+  --mp-blue-700: #1548b8;
+  --mp-blue-800: #123d9b;
+
+  --mp-neutral-0: #ffffff;
+  --mp-neutral-25: #f7f9fc;
+  --mp-neutral-50: #f3f4f6;
+  --mp-neutral-100: #e5e7eb;
+  --mp-neutral-150: #d7dbe0;
+  --mp-neutral-200: #d1d5db;
+  --mp-neutral-300: #b8bec6;
+  --mp-neutral-400: #9ca3af;
+  --mp-neutral-500: #6b7280;
+  --mp-neutral-600: #4b5563;
+  --mp-neutral-900: #111827;
+
+  --mp-green-50: #d1fadf;
+  --mp-green-200: #a6f4c5;
+  --mp-green-800: #05603a;
+
+  --mp-red-50: #fee4e2;
+  --mp-red-200: #f5c2c0;
+  --mp-red-700: #b42318;
+  --mp-red-800: #912018;
+
+  --mp-amber-50: #fef3c7;
+  --mp-amber-200: #fde68a;
+  --mp-amber-800: #92400e;
+
+  --mp-sky-50: #e0f2fe;
+  --mp-sky-200: #bae6fd;
+  --mp-sky-800: #075985;
+
+  // Semantic colors. These are the component contract.
+  --mp-color-primary: var(--mp-blue-600);
+  --mp-color-primary-hover: var(--mp-blue-700);
+  --mp-color-primary-active: var(--mp-blue-800);
+  --mp-color-primary-soft: var(--mp-blue-50);
+  --mp-color-on-primary: var(--mp-neutral-0);
+
+  --mp-color-page: var(--mp-neutral-25);
+  --mp-color-surface: var(--mp-neutral-0);
+  --mp-color-surface-muted: var(--mp-neutral-50);
+  --mp-color-text: var(--mp-neutral-900);
+  --mp-color-text-muted: var(--mp-neutral-600);
+  --mp-color-text-subtle: var(--mp-neutral-500);
+  --mp-color-border: var(--mp-neutral-150);
+  --mp-color-border-strong: var(--mp-neutral-300);
+  --mp-color-disabled-bg: var(--mp-neutral-50);
+  --mp-color-disabled-text: var(--mp-neutral-500);
+  --mp-color-disabled-control: var(--mp-neutral-400);
+  --mp-color-focus: var(--mp-blue-600);
+  --mp-color-focus-ring: color-mix(in srgb, var(--mp-color-primary) 30%, transparent);
+  --mp-color-danger-ring: color-mix(in srgb, var(--mp-color-danger-text) 25%, transparent);
+
+  --mp-color-success-bg: var(--mp-green-50);
+  --mp-color-success-border: var(--mp-green-200);
+  --mp-color-success-text: var(--mp-green-800);
+  --mp-color-danger-bg: var(--mp-red-50);
+  --mp-color-danger-border: var(--mp-red-200);
+  --mp-color-danger-text: var(--mp-red-700);
+  --mp-color-danger-strong: var(--mp-red-800);
+  --mp-color-warning-bg: var(--mp-amber-50);
+  --mp-color-warning-border: var(--mp-amber-200);
+  --mp-color-warning-text: var(--mp-amber-800);
+  --mp-color-info-bg: var(--mp-sky-50);
+  --mp-color-info-border: var(--mp-sky-200);
+  --mp-color-info-text: var(--mp-sky-800);
+
+  // Spacing follows a 4px base scale.
+  --mp-space-1: 0.25rem;
+  --mp-space-2: 0.5rem;
+  --mp-space-3: 0.75rem;
+  --mp-space-4: 1rem;
+  --mp-space-5: 1.25rem;
+  --mp-space-6: 1.5rem;
+  --mp-space-8: 2rem;
+  --mp-space-10: 2.5rem;
+  --mp-space-12: 3rem;
+  --mp-space-16: 4rem;
+
+  --mp-page-gutter: clamp(1rem, 4vw, 2rem);
+  --mp-content-max: 72rem;
+  --mp-control-height: 2.75rem;
+
+  --mp-radius-xs: 0.125rem;
+  --mp-radius-sm: 0.25rem;
+  --mp-radius-md: 0.5rem;
+  --mp-radius-lg: 0.75rem;
+  --mp-radius-pill: 999px;
+
+  --mp-shadow-sm: 0 1px 2px rgb(17 24 39 / 6%);
+  --mp-shadow-md: 0 8px 24px rgb(17 24 39 / 8%);
+
+  --mp-transition-fast: 120ms ease;
+  --mp-transition-base: 180ms ease;
+}

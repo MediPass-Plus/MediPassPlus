@@ -1,0 +1,104 @@
+<section class="auth" aria-labelledby="register-heading">
+  <header class="auth__header">
+    <p class="mp-eyebrow">Patient account</p>
+    <h1 id="register-heading">Create your account</h1>
+    <p class="mp-text-muted">
+      Patients register themselves. Doctor, staff and administrator accounts are created by an
+      administrator.
+    </p>
+  </header>
+
+  @if (errorMessage(); as message) {
+    <p class="mp-alert mp-alert--danger" role="alert">{{ message }}</p>
+  }
+
+  <form class="auth__form" (submit)="submit($event)" novalidate>
+    <div class="mp-field">
+      <label class="mp-field__label" for="register-full-name">Full name</label>
+      <input
+        id="register-full-name"
+        class="mp-field__control"
+        name="fullName"
+        type="text"
+        autocomplete="name"
+        [value]="fullName()"
+        (input)="fullName.set($any($event.target).value)"
+        [attr.aria-invalid]="fieldError('fullName') !== null"
+        [attr.aria-describedby]="fieldError('fullName') ? 'register-full-name-error' : null"
+        required
+      />
+      @if (fieldError('fullName'); as message) {
+        <p id="register-full-name-error" class="mp-field__error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="mp-field">
+      <label class="mp-field__label" for="register-email">Email</label>
+      <input
+        id="register-email"
+        class="mp-field__control"
+        name="email"
+        type="email"
+        autocomplete="email"
+        [value]="email()"
+        (input)="email.set($any($event.target).value)"
+        [attr.aria-invalid]="fieldError('email') !== null"
+        [attr.aria-describedby]="fieldError('email') ? 'register-email-error' : null"
+        required
+      />
+      @if (fieldError('email'); as message) {
+        <p id="register-email-error" class="mp-field__error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="auth__grid auth__grid--two">
+      <div class="mp-field">
+        <label class="mp-field__label" for="register-password">Password</label>
+        <input
+          id="register-password"
+          class="mp-field__control"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          [value]="password()"
+          (input)="password.set($any($event.target).value)"
+          [attr.aria-invalid]="fieldError('password') !== null"
+          [attr.aria-describedby]="
+            fieldError('password') ? 'register-password-error' : 'register-password-hint'
+          "
+          required
+        />
+        @if (fieldError('password'); as message) {
+          <p id="register-password-error" class="mp-field__error">{{ message }}</p>
+        } @else {
+          <p id="register-password-hint" class="mp-field__hint">{{ passwordHint }}</p>
+        }
+      </div>
+
+      <div class="mp-field">
+        <label class="mp-field__label" for="register-confirm">Confirm password</label>
+        <input
+          id="register-confirm"
+          class="mp-field__control"
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          [value]="confirmPassword()"
+          (input)="confirmPassword.set($any($event.target).value)"
+          [attr.aria-invalid]="fieldError('confirmPassword') !== null"
+          [attr.aria-describedby]="fieldError('confirmPassword') ? 'register-confirm-error' : null"
+          required
+        />
+        @if (fieldError('confirmPassword'); as message) {
+          <p id="register-confirm-error" class="mp-field__error">{{ message }}</p>
+        }
+      </div>
+    </div>
+
+    <button class="mp-button mp-button--block" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Creating account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="auth__switch">Already registered? <a routerLink="/login">Sign in</a>.</p>
+</section>
