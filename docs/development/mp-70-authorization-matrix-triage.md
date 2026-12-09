@@ -20,6 +20,8 @@ candidate. That surface is:
 - the visit-access lifecycle: `start-visit`, `access-code`, `verify-code`, `access-state`, `complete`,
   `access/scan`, `access-requests/scan-image`, the two token decisions, the two request-id decisions and
   `access-grants/{grantId}/end`;
+- the staff check-in, `POST api/appointments/{appointmentId}/check-in`, which is Staff-only (FR-STF-03) and is
+  therefore outside the medical matrix on purpose, exactly like the patient audit list below;
 - the doctor's own schedule, `GET api/doctors/me/schedule?date=`;
 - the patient audit list, `GET api/me/audit`, which the ticket names explicitly.
 
@@ -58,8 +60,9 @@ The rows live at `MedicalEndpointMatrixTests.cs:27-48`. The endpoints added afte
 download, the six-digit code pair, completion, the QR scan/decision pair and the access-state read — are all in the
 table already.
 
-The patient audit list is the one endpoint the ticket names that is not a row in this table. That is deliberate:
-`GET api/me/audit` lives under `api/me`, is Patient-only and has its own parameterized matrix. It is covered by:
+The patient audit list and the staff check-in are not rows in this table, for the same reason: the audit list is
+Patient-only and the check-in is Staff-only, so neither can sit in a matrix whose every row is called with a medical
+role. `GET api/me/audit` has its own parameterized matrix. It is covered by:
 
 | Coverage | Test | Location |
 |---|---|---|
@@ -70,6 +73,12 @@ The patient audit list is the one endpoint the ticket names that is not a row in
 | No token | `GetMyAudit_WithoutToken_ReturnsUnauthorized` | `MyAuditEndpointTests.cs:50` |
 | Wrong role (Doctor, Staff, Admin) | `GetMyAudit_WithNonPatientRole_ReturnsForbidden` | `MyAuditEndpointTests.cs:63` |
 | Staff and Admin through route discovery | `EveryDiscoveredMedicalEndpoint_RefusesStaffAndAdmin` | `StaffAdminRefusalTests.cs:124` |
+
+`CheckIn` (`AppointmentStatusController.cs:59-68`) is `[Authorize(Roles = "Staff")]` and is covered by
+`AppointmentStatusEndpointTests.cs:35` (no token, `401`), `:51` (Doctor, Patient and Admin all `403`) and `:65`
+(another clinic's appointment, `404`). The discovery test does not skip it silently: `StaffWorkflowActions`
+(`StaffAdminRefusalTests.cs:51-54`) names it, and `StaffAdminRefusalTests.cs:150-157` asserts that its role set is
+exactly `Staff`.
 
 `MyAuditController` is `[Authorize(Roles = "Patient")]` (`MyAuditController.cs:18`) and is not in
 `NonMedicalControllers` (`StaffAdminRefusalTests.cs:30-46`), so the discovery test probes it as a medical endpoint
@@ -107,6 +116,7 @@ purpose (NFR-PRI-01): a doctor holding no grant must not learn whether the recor
 | Wrong doctor — diagnosis | 403 | `CreateDiagnosis_WhenAnotherDoctorOwnsTheVisit_ReturnsForbidden` | `DiagnosisWriteEndpointTests.cs:119` |
 | Wrong doctor — prescription | 403 | `AddPrescription_WhenAnotherDoctorOwnsTheVisit_ReturnsForbidden` | `DiagnosisWriteEndpointTests.cs:216` |
 | Wrong doctor — completion | 403 | `Complete_WhenAnotherDoctorOwnsTheAppointment_ReturnsForbidden` | `AppointmentStatusEndpointTests.cs:196` |
+| Wrong doctor — start-visit | 403 | `StartVisit_ForAnotherDoctorsAppointment_ReturnsForbiddenAndWritesNothing` | `StartVisitEndpointTests.cs:75` |
 | Wrong doctor — access state | 403 | `AccessState_ForAnotherDoctor_Returns403` | `QrScanAccessStateFlowTests.cs:562` |
 | Wrong doctor — code verification | 403 | `VerifyCode_ByAnotherDoctor_ReturnsForbiddenAndCreatesNoGrant` | `AccessCodeEndpointTests.cs:385` |
 | Wrong patient — scan | 403 | `Scan_WhenAnotherPatientPresentsTheToken_Returns403` | `QrScanAccessStateFlowTests.cs:197` |
@@ -117,7 +127,10 @@ purpose (NFR-PRI-01): a doctor holding no grant must not learn whether the recor
 | Wrong patient — report upload | 404 | `Upload_WhenAnotherPatientOwnsTheRecord_ReturnsNotFound` | `ReportUploadEndpointTests.cs:165` |
 | Wrong patient — report download | 404 | `Download_WhenAnotherPatientOwnsTheReport_ReturnsNotFound` | `ReportDownloadEndpointTests.cs:149` |
 | Foreign appointment id — access state | 404 | `AccessState_ForAnUnknownAppointment_Returns404` | `QrScanAccessStateFlowTests.cs:576` |
-| Foreign appointment id — code generation | 403 | `GenerateCode_ForAnotherPatientsAppointment_ReturnsForbiddenAndWritesNothing` | `AccessCodeEndpointTests.cs:78` |
+| Foreign appointment id — start-visit | 404 | `StartVisit_ForAnUnknownAppointment_ReturnsNotFound` | `StartVisitEndpointTests.cs:60` |
+| Foreign appointment id — code generation, another patient's appointment | 403 | `GenerateCode_ForAnotherPatientsAppointment_ReturnsForbiddenAndWritesNothing` | `AccessCodeEndpointTests.cs:78` |
+| Foreign appointment id — code generation, unknown id | 404 | `GenerateCode_ForUnknownAppointment_ReturnsNotFound` | `AccessCodeEndpointTests.cs:63` |
+| Foreign appointment id — code verification, unknown id | 404 | `VerifyCode_ForUnknownAppointment_ReturnsNotFound` | `AccessCodeEndpointTests.cs:373` |
 | Foreign appointment id — history | 403 | `DoctorHistory_ForAnotherDoctorsAppointment_ReturnsForbidden` | `RecordHistoryEndpointTests.cs:176` |
 | Foreign diagnosis id | 404 | `AddPrescription_ForAnUnknownDiagnosis_IsRefusedLikeOneOutsideTheGrantScope` | `DiagnosisWriteEndpointTests.cs:231` |
 | Foreign report/record id | 404 | `Upload_WhenTheRecordIsRefused_AnswersExactlyLikeAMissingRecord` and `Download_WhenRefused_AnswersExactlyLikeAMissingReport` | `ReportUploadEndpointTests.cs:407`, `ReportDownloadEndpointTests.cs:204` |
@@ -143,7 +156,7 @@ The record and audit paths add dedicated proofs:
 | Proof | Test | Location |
 |---|---|---|
 | A refused history read never returns clinical text (no grant, expired, ended) | `DoctorHistory_WhenRefused_NeverReturnsClinicalText` | `RecordHistoryEndpointTests.cs:146` |
-| A refused write never echoes the submitted text and stores no row | `DiagnosisTextLeakTests` (three cases, unique marker) | `DiagnosisTextLeakTests.cs:47`, `:78`, `:99` |
+| A refused write never echoes the submitted text and stores no row | `DiagnosisTextLeakTests` (three cases, unique marker) | `DiagnosisTextLeakTests.cs:31`, `:58`, `:86` |
 | The audit list returns identifiers only, never diagnosis text | `GetMyAudit_ReturnsIdentifiersOnlyAndNoMedicalContent` | `MyAuditEndpointTests.cs:328` |
 | A refused upload answers exactly like a missing record | `Upload_WhenTheRecordIsRefused_AnswersExactlyLikeAMissingRecord` | `ReportUploadEndpointTests.cs:407` |
 | A refused download answers exactly like a missing report | `Download_WhenRefused_AnswersExactlyLikeAMissingReport` | `ReportDownloadEndpointTests.cs:204` |
@@ -152,8 +165,9 @@ The record and audit paths add dedicated proofs:
 
 The repository has no separate test-plan document, and this ticket does not add one. The durable, in-repo form of the
 mapping is this record, exactly as `docs/development/mp-74-accounts-auth-triage.md` is the record for MP-74 and
-`docs/development/mp-76-accounts-integration-triage.md` is the record for MP-76. The tables above are the complete
-endpoint-to-test mapping; the Jira ticket can link this file.
+`docs/development/mp-76-accounts-integration-triage.md` is the record for MP-76. This record is the test-plan mapping
+the ticket asks for, and the Jira ticket links to this file. The tables above are complete for the in-scope endpoints,
+with the shared-path notes and the one known gap recorded in the Result section.
 
 `StaffAdminRefusalTests.MedicalEndpoints` also carries the four patient booking routes (`GET`/`POST
 api/me/appointments`, `PUT {appointmentId}/cancel`, `PUT {appointmentId}/reschedule`), so Staff and Admin are proved
@@ -177,6 +191,22 @@ secret-scan success
 frontend    success
 ```
 
+The reviewed commit `356179d` passed the same three jobs; this documentation follow-up is covered by the run its pull
+request triggers:
+
+```text
+Run:      47711264696
+URL:      https://github.com/MediPass-Plus/MediPassPlus/actions/runs/47711264696
+Branch:   docs/MP-70-authorization-matrix-triage
+SHA:      356179d
+Event:    pull_request
+Result:   success
+
+backend     success
+secret-scan success
+frontend    success
+```
+
 `MediPassPlus.Api.IntegrationTests` is part of `MediPassPlus.slnx`, and the CI test step runs
 `dotnet test MediPassPlus.slnx --no-build --configuration Release` with no filter, so every class in the tables above
 executed in that run and did not fail. No `[Fact(Skip = ...)]` or `[Theory(Skip = ...)]` exists under `tests/`; the
@@ -189,11 +219,23 @@ execution. The release-candidate run is part of MP-86.
 
 ## Result
 
-No missing case and no defect was found. Every step of MP-70 is already covered by the merged suite, so per the
-triage note there is no new test to add and no parallel matrix to build, and adding one would duplicate MP-44,
-MP-45, MP-55 or MP-97.
+No production defect was found. Every step of MP-70 is already covered by the merged suite, so per the triage note
+there is no new test to add and no parallel matrix to build, and adding one would duplicate MP-44, MP-45, MP-55 or
+MP-97. Three cases need their evidence stated rather than assumed:
 
-- Every medical and visit-access endpoint has a no-token and a wrong-role case in the parameterized matrix.
+- **Wrong patient on `POST api/access-requests/token/reject`** has no endpoint-level test. It is proved through the
+  shared loader both token decisions use: `AccessRequestDecisionService.cs:96` (approve) and `:123` (reject) call the
+  same `LoadForTokenDecisionAsync`, and `AccessRequestDecisionServiceTests.cs:415` asserts that a foreign owner gets
+  `TokenNotFound`, which `AccessRequestsController.cs:474-476` maps to `403`.
+- **Wrong patient on `POST api/access-requests/scan-image`** needs no dedicated test: `ScanImageAsync` decodes the
+  frame and then calls `ScanAsync` (`AccessRequestScanService.cs:112`), whose endpoint-level wrong-patient test is
+  `QrScanAccessStateFlowTests.cs:197`.
+- **`POST api/appointments/{appointmentId}/complete` has no HTTP test for an unknown appointment id.** The controller
+  maps `CompleteFailure.AppointmentNotFound` to `404` (`AppointmentStatusController.cs:173-177`), so the behaviour is
+  code-inspected, not proved. It is recorded here as the one known gap; MP-34 owns that endpoint's status-flow tests.
+
+- Every medical and visit-access endpoint has a no-token and a wrong-role case in the parameterized matrices or in
+  the dedicated status and audit tests named above.
 - Staff and Admin are refused by an explicit table and by route discovery.
 - No grant, expired grant, ended grant, wrong doctor, wrong patient and foreign appointment id all have their
   negative case and their expected 401/403/404.
