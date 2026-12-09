@@ -14,8 +14,9 @@ tracked deliverables: `Documentations/MediPass_Requirements_Gathering.docx` and
 | `slide.css` | Styles for the HTML source |
 | `depi-logo.png` | Official DEPI logo used in the header; keep it beside the HTML |
 
-`artifacts/` is ignored by `.gitignore`. This folder is the one tracked exception because the
-infographic is part of the D6 delivery.
+`artifacts/` is ignored by `.gitignore`. Two folders are tracked exceptions: this infographic and
+`artifacts/discussion/`, because both are part of the D6 delivery. The discussion deck is
+`artifacts/discussion/MediPassPlus-DEPI-Discussion.pptx`.
 
 ## Re-rendering
 
