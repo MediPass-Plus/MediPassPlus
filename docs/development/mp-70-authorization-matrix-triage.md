@@ -227,8 +227,8 @@ frontend    success
 executed in that run and did not fail. No `[Fact(Skip = ...)]` or `[Theory(Skip = ...)]` exists under `tests/`; the
 `Skip =` matches in the suite are paging parameters on test doubles, not skipped tests.
 
-`dotnet build --configuration Release` completed with 0 errors on this branch (the pre-existing ImageSharp advisory
-warnings and the `JwtSettings.Key` nullable warning are unchanged). The integration project itself was not run on the
+`dotnet build --configuration Release` completed with 0 errors on this branch (only the pre-existing
+`JwtSettings.Key` nullable warning remains). The integration project itself was not run on the
 local machine that produced this record, because Docker is not installed there; the CI run above is its recorded
 execution. The release-candidate run is part of MP-86.
 
