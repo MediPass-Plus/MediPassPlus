@@ -1,0 +1,108 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--mp-space-2);
+  left: var(--mp-space-2);
+  z-index: 100;
+  padding: var(--mp-space-2) var(--mp-space-4);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-color-surface);
+  color: var(--mp-color-text);
+  box-shadow: var(--mp-shadow-md);
+  transform: translateY(-200%);
+  transition: transform var(--mp-transition-fast);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.app-header {
+  border-bottom: 1px solid var(--mp-color-border);
+  background: var(--mp-color-surface);
+}
+
+.app-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-space-4);
+  width: 100%;
+  max-width: var(--mp-content-max);
+  margin: 0 auto;
+  padding: var(--mp-space-3) var(--mp-page-gutter);
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-space-3);
+  color: var(--mp-color-text);
+  font-size: var(--mp-font-size-lg);
+  font-weight: var(--mp-font-weight-bold);
+  text-decoration: none;
+}
+
+.app-brand:hover {
+  color: var(--mp-color-text);
+}
+
+.app-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--mp-radius-md);
+  background: var(--mp-color-primary);
+  color: var(--mp-color-on-primary);
+  font-size: var(--mp-font-size-sm);
+  letter-spacing: 0.02em;
+}
+
+.app-brand__plus {
+  color: var(--mp-color-primary);
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-2);
+}
+
+.app-nav a {
+  padding: var(--mp-space-2) var(--mp-space-3);
+  border-radius: var(--mp-radius-sm);
+  color: var(--mp-color-text-muted);
+  font-weight: var(--mp-font-weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--mp-transition-fast),
+    color var(--mp-transition-fast);
+}
+
+.app-nav a:hover,
+.app-nav a.is-active {
+  background: var(--mp-color-primary-soft);
+  color: var(--mp-color-primary-active);
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--mp-content-max);
+  margin: 0 auto;
+  padding: var(--mp-space-8) var(--mp-page-gutter) var(--mp-space-12);
+}
+
+.app-footer {
+  border-top: 1px solid var(--mp-color-border);
+  padding: var(--mp-space-4) var(--mp-page-gutter);
+  color: var(--mp-color-text-subtle);
+  font-size: var(--mp-font-size-sm);
+  text-align: center;
+}
