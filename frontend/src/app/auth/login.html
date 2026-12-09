@@ -1,0 +1,54 @@
+<section class="auth" aria-labelledby="login-heading">
+  <header class="auth__header">
+    <p class="mp-eyebrow">MediPass+ account</p>
+    <h1 id="login-heading">Sign in</h1>
+    <p class="mp-text-muted">
+      Every role signs in here. A doctor can open a record only while the visit's access grant is
+      active.
+    </p>
+  </header>
+
+  @if (notice(); as message) {
+    <p class="mp-alert mp-alert--info" role="status">{{ message }}</p>
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="mp-alert mp-alert--danger" role="alert">{{ message }}</p>
+  }
+
+  <form class="auth__form" (submit)="submit($event)" novalidate>
+    <div class="mp-field">
+      <label class="mp-field__label" for="login-email">Email</label>
+      <input
+        id="login-email"
+        class="mp-field__control"
+        name="email"
+        type="email"
+        autocomplete="username"
+        [value]="email()"
+        (input)="email.set($any($event.target).value)"
+        required
+      />
+    </div>
+
+    <div class="mp-field">
+      <label class="mp-field__label" for="login-password">Password</label>
+      <input
+        id="login-password"
+        class="mp-field__control"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        [value]="password()"
+        (input)="password.set($any($event.target).value)"
+        required
+      />
+    </div>
+
+    <button class="mp-button mp-button--block" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="auth__switch">New patient? <a routerLink="/register">Create an account</a>.</p>
+</section>

@@ -9,13 +9,39 @@
 
     <nav class="app-nav" aria-label="Primary">
       <a routerLink="/home" routerLinkActive="is-active" ariaCurrentWhenActive="page">Home</a>
-      <a routerLink="/patient" routerLinkActive="is-active" ariaCurrentWhenActive="page">Patient</a>
-      <a routerLink="/doctor" routerLinkActive="is-active" ariaCurrentWhenActive="page">Doctor</a>
-      <a routerLink="/staff" routerLinkActive="is-active" ariaCurrentWhenActive="page">Staff</a>
-      <a routerLink="/admin" routerLinkActive="is-active" ariaCurrentWhenActive="page">Admin</a>
+
+      @if (session.hasRole('Patient')) {
+        <a routerLink="/patient" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+          Patient
+        </a>
+      }
+      @if (session.hasRole('Doctor')) {
+        <a routerLink="/doctor" routerLinkActive="is-active" ariaCurrentWhenActive="page">Doctor</a>
+      }
+      @if (session.hasRole('Staff')) {
+        <a routerLink="/staff" routerLinkActive="is-active" ariaCurrentWhenActive="page">Staff</a>
+      }
+      @if (session.hasRole('Admin')) {
+        <a routerLink="/admin" routerLinkActive="is-active" ariaCurrentWhenActive="page">Admin</a>
+      }
+
       <a routerLink="/design-system" routerLinkActive="is-active" ariaCurrentWhenActive="page">
         Design system
       </a>
+
+      <span class="app-nav__divider" aria-hidden="true"></span>
+
+      @if (session.signedIn()) {
+        <a routerLink="/profile" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+          Profile
+        </a>
+        <button class="app-nav__button" type="button" (click)="signOut()">Sign out</button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="is-active" ariaCurrentWhenActive="page">Sign in</a>
+        <a routerLink="/register" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+          Create account
+        </a>
+      }
     </nav>
   </div>
 </header>

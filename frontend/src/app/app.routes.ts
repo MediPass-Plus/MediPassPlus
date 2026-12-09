@@ -1,5 +1,14 @@
 import { Routes } from '@angular/router';
 
+import {
+  adminGuard,
+  authGuard,
+  doctorGuard,
+  guestGuard,
+  patientGuard,
+  staffGuard,
+} from './auth/auth.guard';
+
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
   {
@@ -8,9 +17,28 @@ export const routes: Routes = [
     title: 'MediPass+',
   },
   {
+    path: 'login',
+    loadComponent: () => import('./auth/login').then((module) => module.Login),
+    canActivate: [guestGuard],
+    title: 'Sign in - MediPass+',
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./auth/register').then((module) => module.Register),
+    canActivate: [guestGuard],
+    title: 'Create a patient account - MediPass+',
+  },
+  {
+    path: 'profile',
+    loadComponent: () => import('./auth/profile').then((module) => module.Profile),
+    canActivate: [authGuard],
+    title: 'Your profile - MediPass+',
+  },
+  {
     path: 'patient',
     loadComponent: () =>
       import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+    canActivate: [patientGuard],
     data: {
       eyebrow: 'Patient area',
       title: 'Your medical record',
@@ -22,6 +50,7 @@ export const routes: Routes = [
     path: 'doctor',
     loadComponent: () =>
       import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+    canActivate: [doctorGuard],
     data: {
       eyebrow: 'Doctor area',
       title: 'Today and the visit workspace',
@@ -33,6 +62,7 @@ export const routes: Routes = [
     path: 'staff',
     loadComponent: () =>
       import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+    canActivate: [staffGuard],
     data: {
       eyebrow: 'Staff area',
       title: 'Clinic operations',
@@ -44,6 +74,7 @@ export const routes: Routes = [
     path: 'admin',
     loadComponent: () =>
       import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+    canActivate: [adminGuard],
     data: {
       eyebrow: 'Admin area',
       title: 'Platform administration',
