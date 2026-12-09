@@ -1,0 +1,132 @@
+:host {
+  display: block;
+}
+
+.history-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 48rem;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.block h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.status {
+  margin: 0;
+  color: #4b5563;
+}
+
+.refusal {
+  padding: 0.75rem 1rem;
+  border: 1px solid #f5c2c0;
+  border-radius: 0.5rem;
+  background: #fee4e2;
+  color: #b42318;
+}
+
+.refusal-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.refusal-message {
+  margin: 0;
+}
+
+.retry {
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.empty {
+  margin: 0;
+  color: #6b7280;
+}
+
+.diagnoses,
+.prescriptions,
+.reports {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.diagnosis + .diagnosis,
+.report + .report {
+  margin-top: 0.75rem;
+}
+
+.description {
+  margin: 0 0 0.25rem;
+  white-space: pre-wrap;
+}
+
+.meta,
+.correction {
+  margin: 0 0 0.25rem;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.correction {
+  font-style: italic;
+}
+
+.prescription {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.medicine {
+  font-weight: 600;
+}
+
+.report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.report-type {
+  font-weight: 600;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pager button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #b8bec6;
+  border-radius: 0.25rem;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.page-status {
+  color: #4b5563;
+  font-size: 0.875rem;
+}
