@@ -1,8 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { DiagnosisPrescriptionForm } from './diagnosis-prescription-form';
-import { AccessGrantStatus, AppointmentStatus, DiagnosisHistoryItem } from './record-write.models';
+import {
+  AccessGrantStatus,
+  AppointmentStatus,
+  CreateDiagnosisResponse,
+  CreatePrescriptionResponse,
+  DiagnosisHistoryItem,
+} from './record-write.models';
 import { RecordWriteService } from './record-write.service';
 
 const appointmentId = 7;
@@ -248,6 +254,102 @@ describe('DiagnosisPrescriptionForm', () => {
     expect(component.medicineNameControl.value).toBe('');
     expect(component.selectedDiagnosisId()).toBeNull();
     expect(component.diagnoses()).toHaveLength(0);
+  });
+
+  it('ignores a pending diagnosis response after the appointment changes', async () => {
+    const pending = new Subject<CreateDiagnosisResponse>();
+    service.createDiagnosis.mockReturnValue(pending.asObservable());
+    await render('Active', 'InVisit');
+
+    component.descriptionControl.setValue('Patient A diagnosis');
+    component.saveDiagnosis();
+    expect(service.createDiagnosis).toHaveBeenCalledWith(appointmentId, {
+      description: 'Patient A diagnosis',
+    });
+
+    fixture.componentRef.setInput('appointmentId', 8);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    component.descriptionControl.setValue('Patient B diagnosis');
+    pending.next({
+      id: 'diagnosis-patient-a',
+      appointmentId,
+      diagnosedAtUtc: '2026-12-09T10:00:00Z',
+    });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(component.diagnoses()).toEqual([]);
+    expect(component.selectedDiagnosisId()).toBeNull();
+    expect(component.descriptionControl.value).toBe('Patient B diagnosis');
+    expect(fixture.nativeElement.querySelector('.alert-success')).toBeNull();
+  });
+
+  it('ignores a pending diagnosis failure after the appointment changes', async () => {
+    const pending = new Subject<CreateDiagnosisResponse>();
+    service.createDiagnosis.mockReturnValue(pending.asObservable());
+    await render('Active', 'InVisit');
+
+    component.descriptionControl.setValue('Patient A diagnosis');
+    component.saveDiagnosis();
+
+    fixture.componentRef.setInput('appointmentId', 8);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    component.descriptionControl.setValue('Patient B diagnosis');
+    pending.error(new Error('late failure'));
+    fixture.detectChanges();
+
+    expect(component.descriptionControl.value).toBe('Patient B diagnosis');
+    expect(fixture.nativeElement.querySelector('.alert-error')).toBeNull();
+  });
+
+  it('ignores a pending prescription response after the appointment changes', async () => {
+    const pending = new Subject<CreatePrescriptionResponse>();
+    service.createPrescription.mockReturnValue(pending.asObservable());
+    const nextVisitDiagnosis: DiagnosisHistoryItem = {
+      id: 'diagnosis-8',
+      appointmentId: 8,
+      description: 'Patient B diagnosis',
+      diagnosedAtUtc: '2026-12-09T10:00:00Z',
+      prescriptions: [],
+    };
+
+    await render('Active', 'InVisit', [savedDiagnosis]);
+    component.selectDiagnosis({ target: { value: 'diagnosis-1' } } as unknown as Event);
+    component.medicineNameControl.setValue('Paracetamol');
+    component.dosageControl.setValue('500 mg');
+    component.savePrescription();
+    expect(service.createPrescription).toHaveBeenCalledWith('diagnosis-1', {
+      medicineName: 'Paracetamol',
+      dosage: '500 mg',
+      notes: null,
+    });
+
+    fixture.componentRef.setInput('appointmentId', 8);
+    fixture.componentRef.setInput('initialDiagnoses', [nextVisitDiagnosis]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    component.selectDiagnosis({ target: { value: 'diagnosis-8' } } as unknown as Event);
+    fixture.detectChanges();
+    component.medicineNameControl.setValue('Ibuprofen');
+    component.dosageControl.setValue('400 mg');
+
+    pending.next({ id: 'prescription-patient-a', diagnosisId: 'diagnosis-1' });
+    pending.complete();
+    fixture.detectChanges();
+
+    expect(component.medicineNameControl.value).toBe('Ibuprofen');
+    expect(component.dosageControl.value).toBe('400 mg');
+    expect(component.diagnoses().map((diagnosis) => diagnosis.id)).toEqual(['diagnosis-8']);
+    expect(component.diagnoses()[0].prescriptions).toEqual([]);
+    expect(fixture.nativeElement.querySelector('.alert-success')).toBeNull();
   });
 
   it('blocks a prescription when the selected diagnosis is no longer on screen', async () => {

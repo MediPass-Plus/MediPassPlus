@@ -224,14 +224,20 @@ export class DiagnosisPrescriptionForm {
       return;
     }
 
+    const appointmentId = this.appointmentId();
     const description = this.descriptionControl.value.trim();
 
     this.savingDiagnosis.set(true);
     this.errorMessage.set(null);
     this.statusMessage.set(null);
 
-    this.recordWriteService.createDiagnosis(this.appointmentId(), { description }).subscribe({
+    this.recordWriteService.createDiagnosis(appointmentId, { description }).subscribe({
       next: (response: CreateDiagnosisResponse) => {
+        // A late response for a previous appointment must not touch the form that is on screen now.
+        if (this.appointmentId() !== appointmentId) {
+          return;
+        }
+
         const saved: DiagnosisHistoryItem = {
           id: response.id,
           appointmentId: response.appointmentId,
@@ -249,6 +255,10 @@ export class DiagnosisPrescriptionForm {
         this.diagnosisSaved.emit(saved);
       },
       error: () => {
+        if (this.appointmentId() !== appointmentId) {
+          return;
+        }
+
         // The text stays in the field so a transient failure never costs the doctor what was typed.
         this.savingDiagnosis.set(false);
         this.errorMessage.set(
@@ -266,6 +276,7 @@ export class DiagnosisPrescriptionForm {
     }
 
     const diagnosisId = diagnosis.id;
+    const appointmentId = this.appointmentId();
 
     if (this.prescriptionForm.invalid) {
       this.prescriptionForm.markAllAsTouched();
@@ -285,6 +296,11 @@ export class DiagnosisPrescriptionForm {
       .createPrescription(diagnosisId, { medicineName, dosage, notes: savedNotes })
       .subscribe({
         next: (response: CreatePrescriptionResponse) => {
+          // A late response for a previous appointment must not clear what the doctor typed for the current one.
+          if (this.appointmentId() !== appointmentId) {
+            return;
+          }
+
           const saved: PrescriptionHistoryItem = {
             id: response.id,
             medicineName,
@@ -305,6 +321,10 @@ export class DiagnosisPrescriptionForm {
           this.prescriptionSaved.emit(saved);
         },
         error: () => {
+          if (this.appointmentId() !== appointmentId) {
+            return;
+          }
+
           this.savingPrescription.set(false);
           this.errorMessage.set(
             'The prescription could not be saved. Check that the visit is still open and try again.',
