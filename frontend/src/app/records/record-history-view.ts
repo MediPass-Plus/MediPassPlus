@@ -3,8 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -35,7 +35,7 @@ interface HistoryRefusal {
   styleUrl: './record-history-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RecordHistoryView implements OnInit {
+export class RecordHistoryView {
   private readonly historyService = inject(RecordHistoryService);
 
   /** Which surface is rendered. */
@@ -54,6 +54,9 @@ export class RecordHistoryView implements OnInit {
   readonly loading = signal(false);
   readonly refusal = signal<HistoryRefusal | null>(null);
 
+  /** The record id the parent needs to compose the upload view (F9) without fetching the history twice. */
+  readonly medicalRecordId = computed(() => this.history()?.medicalRecordId ?? null);
+
   readonly diagnosisPageCount = computed(() => {
     const diagnoses = this.history()?.diagnoses;
 
@@ -66,15 +69,28 @@ export class RecordHistoryView implements OnInit {
     return reports === undefined ? 1 : this.pageCount(reports.totalCount, reports.pageSize);
   });
 
-  readonly emptyDiagnosesMessage = computed(() =>
-    this.viewer() === 'doctor'
-      ? 'No diagnoses have been recorded for this visit.'
-      : 'No diagnoses have been recorded yet.',
-  );
+  readonly emptyDiagnosesMessage = computed(() => 'No diagnoses have been recorded yet.');
 
   private requestSequence = 0;
 
-  ngOnInit(): void {
+  constructor() {
+    effect(() => {
+      // A routed parent can reuse this component when only the appointment changes; reload so patient A's record is
+      // never left on screen for patient B (FR-REC-02, FR-REC-10).
+      this.viewer();
+      this.appointmentId();
+      this.pageSize();
+      this.reportPageSize();
+
+      this.history.set(null);
+      this.refusal.set(null);
+      this.load(1, 1);
+    });
+  }
+
+  /** Reloads the first page after a refusal, once the grant was renewed or the server recovered. */
+  refresh(): void {
+    this.history.set(null);
     this.load(1, 1);
   }
 
@@ -211,13 +227,16 @@ export class RecordHistoryView implements OnInit {
           title: 'Access is not active',
           message:
             this.viewer() === 'doctor'
-              ? "The patient's access grant is not active for this visit, so the record cannot be shown. Ask the patient to approve access again."
+              ? 'You cannot access this record for this visit. If the visit is still in progress, ask the patient to approve access again.'
               : 'You cannot access this record.',
         };
       case 409:
         return {
           title: 'Record unavailable',
-          message: "The patient's permanent record could not be found.",
+          message:
+            this.viewer() === 'patient'
+              ? 'Your permanent record could not be found.'
+              : "The patient's permanent record could not be found.",
         };
       case 400:
         return {

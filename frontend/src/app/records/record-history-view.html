@@ -1,6 +1,6 @@
 <section class="history-view" aria-labelledby="history-heading">
   <h2 id="history-heading">
-    {{ viewer() === 'doctor' ? 'Visit history' : 'My medical history' }}
+    {{ viewer() === 'doctor' ? 'Medical history' : 'My medical history' }}
   </h2>
 
   @if (loading()) {
@@ -11,6 +11,7 @@
     <div class="refusal" role="alert">
       <h3 class="refusal-title">{{ refusal.title }}</h3>
       <p class="refusal-message">{{ refusal.message }}</p>
+      <button type="button" class="retry" (click)="refresh()">Try again</button>
     </div>
   }
 
