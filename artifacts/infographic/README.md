@@ -12,6 +12,7 @@ tracked deliverables: `Documentations/MediPass_Requirements_Gathering.docx` and
 | `MediPassPlus-DEPI-Infographic.pptx` | One-slide 16:9 deck (13.333 x 7.5 in) with the PNG embedded full-bleed |
 | `medipass-infographic.html` | Editable slide source; open in Chrome |
 | `slide.css` | Styles for the HTML source |
+| `depi-logo.png` | Official DEPI logo used in the header; keep it beside the HTML |
 
 `artifacts/` is ignored by `.gitignore`. This folder is the one tracked exception because the
 infographic is part of the D6 delivery.
