@@ -20,8 +20,8 @@ candidate. That surface is:
 - the visit-access lifecycle: `start-visit`, `access-code`, `verify-code`, `access-state`, `complete`,
   `access/scan`, `access-requests/scan-image`, the two token decisions, the two request-id decisions and
   `access-grants/{grantId}/end`;
-- the staff check-in, `POST api/appointments/{appointmentId}/check-in`, which is Staff-only (FR-STF-03) and is
-  therefore outside the medical matrix on purpose, exactly like the patient audit list below;
+- the staff check-in, `POST api/appointments/{appointmentId}/check-in`, which is Staff-only (FR-STF-03), so it is
+  outside the medical matrix on purpose and is covered by its own status tests below;
 - the doctor's own schedule, `GET api/doctors/me/schedule?date=`;
 - the patient audit list, `GET api/me/audit`, which the ticket names explicitly.
 
@@ -60,9 +60,11 @@ The rows live at `MedicalEndpointMatrixTests.cs:27-48`. The endpoints added afte
 download, the six-digit code pair, completion, the QR scan/decision pair and the access-state read — are all in the
 table already.
 
-The patient audit list and the staff check-in are not rows in this table, for the same reason: the audit list is
-Patient-only and the check-in is Staff-only, so neither can sit in a matrix whose every row is called with a medical
-role. `GET api/me/audit` has its own parameterized matrix. It is covered by:
+The patient audit list and the staff check-in are not rows in this table, for different reasons. The check-in is a
+Staff-only staff-workflow action (FR-STF-03) with its own status tests and staff-workflow table. The audit list is an
+accounts/privacy endpoint with its own parameterized matrix; the MP-55 matrix is the medical and visit-access surface,
+and its Patient-only rows (`api/me/history`, `access-code`, scan, the token decisions and grant end) show that role is
+not the reason it is excluded. `GET api/me/audit` is covered by:
 
 | Coverage | Test | Location |
 |---|---|---|
@@ -166,8 +168,8 @@ The record and audit paths add dedicated proofs:
 The repository has no separate test-plan document, and this ticket does not add one. The durable, in-repo form of the
 mapping is this record, exactly as `docs/development/mp-74-accounts-auth-triage.md` is the record for MP-74 and
 `docs/development/mp-76-accounts-integration-triage.md` is the record for MP-76. This record is the test-plan mapping
-the ticket asks for, and the Jira ticket links to this file. The tables above are complete for the in-scope endpoints,
-with the shared-path notes and the one known gap recorded in the Result section.
+the ticket asks for. The tables above are complete for the in-scope endpoints, with the shared-path notes and the one
+known gap recorded in the Result section.
 
 `StaffAdminRefusalTests.MedicalEndpoints` also carries the four patient booking routes (`GET`/`POST
 api/me/appointments`, `PUT {appointmentId}/cancel`, `PUT {appointmentId}/reschedule`), so Staff and Admin are proved
@@ -191,14 +193,27 @@ secret-scan success
 frontend    success
 ```
 
-The reviewed commit `356179d` passed the same three jobs; this documentation follow-up is covered by the run its pull
-request triggers:
+The reviewed commit `356179d` and the follow-up commit `09ad47b` each passed the same three jobs on their own pull
+request runs:
 
 ```text
+Reviewed commit
 Run:      47711264696
 URL:      https://github.com/MediPass-Plus/MediPassPlus/actions/runs/47711264696
 Branch:   docs/MP-70-authorization-matrix-triage
 SHA:      356179d
+Event:    pull_request
+Result:   success
+
+backend     success
+secret-scan success
+frontend    success
+
+Follow-up commit
+Run:      48383250917
+URL:      https://github.com/MediPass-Plus/MediPassPlus/actions/runs/48383250917
+Branch:   docs/MP-70-authorization-matrix-triage
+SHA:      09ad47b
 Event:    pull_request
 Result:   success
 
@@ -219,9 +234,9 @@ execution. The release-candidate run is part of MP-86.
 
 ## Result
 
-No production defect was found. Every step of MP-70 is already covered by the merged suite, so per the triage note
-there is no new test to add and no parallel matrix to build, and adding one would duplicate MP-44, MP-45, MP-55 or
-MP-97. Three cases need their evidence stated rather than assumed:
+No production defect was found. The merged suite already covers every step of MP-70 except the one known gap recorded
+below, so per the triage note there is no new test to add and no parallel matrix to build, and adding one would
+duplicate MP-44, MP-45, MP-55 or MP-97. Three cases need their evidence stated rather than assumed:
 
 - **Wrong patient on `POST api/access-requests/token/reject`** has no endpoint-level test. It is proved through the
   shared loader both token decisions use: `AccessRequestDecisionService.cs:96` (approve) and `:123` (reject) call the
@@ -238,7 +253,7 @@ MP-97. Three cases need their evidence stated rather than assumed:
   the dedicated status and audit tests named above.
 - Staff and Admin are refused by an explicit table and by route discovery.
 - No grant, expired grant, ended grant, wrong doctor, wrong patient and foreign appointment id all have their
-  negative case and their expected 401/403/404.
+  negative case and their expected 401/403/404, except the `complete` unknown-id case recorded above.
 - Every refusal is a `ProblemDetails` body and carries no clinical content.
 - The endpoint-to-test mapping is recorded here.
 - No production code, test code, schema or migration is changed by this triage.
