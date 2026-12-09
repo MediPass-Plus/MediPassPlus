@@ -60,7 +60,7 @@ describe('ReportAccessService', () => {
     service.ngOnDestroy();
   });
 
-  it('opens a tab during the click and navigates it once the bytes arrive', () => {
+  it('opens a tab during the click and renders the bytes once they arrive', () => {
     reports.download.mockReturnValue(of(new Blob(['%PDF-1.7 synthetic'])));
 
     service.view(metadata);
@@ -68,7 +68,7 @@ describe('ReportAccessService', () => {
     expect(reports.download).toHaveBeenCalledWith('report-1');
     expect(viewer.openBlankTab).toHaveBeenCalledTimes(1);
     expect(viewer.createUrl).toHaveBeenCalled();
-    expect(viewer.showInTab).toHaveBeenCalledWith(viewer.blankTab, 'blob:mock');
+    expect(viewer.showInTab).toHaveBeenCalledWith(viewer.blankTab, 'blob:mock', 'application/pdf');
     expect(service.busyReportId()).toBeNull();
     expect(viewer.open).not.toHaveBeenCalled();
   });

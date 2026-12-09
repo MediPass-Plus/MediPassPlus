@@ -53,7 +53,7 @@ export class ReportAccessService implements OnDestroy {
       report,
       (url) => {
         this.pendingTab = null;
-        this.fileViewer.showInTab(tab, url);
+        this.fileViewer.showInTab(tab, url, report.contentType);
       },
       () => {
         this.pendingTab = null;

@@ -29,20 +29,50 @@ describe('ReportFileViewer', () => {
     vi.unstubAllGlobals();
   });
 
-  it('opens a blank tab during the click and severs the opener link', () => {
+  it('opens a blank tab during the click', () => {
     const tab = { opener: {} } as unknown as Window;
     const open = vi.spyOn(window, 'open').mockReturnValue(tab);
 
     expect(viewer.openBlankTab()).toBe(tab);
     expect(open).toHaveBeenCalledWith('', '_blank');
-    expect(tab.opener).toBeNull();
   });
 
-  it('navigates the tab opened by the click, without leaving the blank page in its history', () => {
-    const replace = vi.fn();
-    const tab = { closed: false, location: { replace } } as unknown as Window;
+  it('renders a PDF inside the tab opened by the click and severs the opener', () => {
+    const tab = blankTab();
 
-    viewer.showInTab(tab, 'blob:report');
+    viewer.showInTab(tab.window, 'blob:report', 'application/pdf');
+
+    const frame = tab.document.querySelector('iframe');
+
+    expect(frame?.getAttribute('src')).toBe('blob:report');
+    expect(frame?.getAttribute('title')).toBe('Report preview');
+    expect(tab.document.title).toBe('Report');
+    expect(tab.window.opener).toBeNull();
+  });
+
+  it('renders a JPEG or PNG as an image inside the tab', () => {
+    const tab = blankTab();
+
+    viewer.showInTab(tab.window, 'blob:image', 'image/png');
+
+    const image = tab.document.querySelector('img');
+
+    expect(image?.getAttribute('src')).toBe('blob:image');
+    expect(image?.getAttribute('alt')).toBe('Report preview');
+    expect(tab.document.querySelector('iframe')).toBeNull();
+  });
+
+  it('falls back to the blob navigation when the opener cannot touch the new document', () => {
+    const replace = vi.fn();
+    const tab = {
+      closed: false,
+      get document(): Document {
+        throw new Error('cross-origin');
+      },
+      location: { replace },
+    } as unknown as Window;
+
+    viewer.showInTab(tab, 'blob:report', 'application/pdf');
 
     expect(replace).toHaveBeenCalledWith('blob:report');
   });
@@ -51,7 +81,7 @@ describe('ReportFileViewer', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const closedTab = { closed: true } as unknown as Window;
 
-    viewer.showInTab(closedTab, 'blob:report');
+    viewer.showInTab(closedTab, 'blob:report', 'application/pdf');
 
     expect(open).toHaveBeenCalledWith('blob:report', '_blank', 'noopener');
   });
@@ -108,3 +138,10 @@ describe('ReportFileViewer', () => {
     expect(rel).toBe('noopener');
   });
 });
+
+function blankTab(): { window: Window; document: Document } {
+  const document = window.document.implementation.createHTMLDocument('about:blank');
+  const tab = { closed: false, document, opener: {} } as unknown as Window;
+
+  return { window: tab, document };
+}
