@@ -1,14 +1,24 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { Subject, of, throwError } from 'rxjs';
 
 import { RecordHistory } from './record-history.models';
 import { RecordHistoryService } from './record-history.service';
 import { RecordHistoryView } from './record-history-view';
+import { ReportAccessService } from './report-access.service';
 
 class RecordHistoryServiceStub {
   readonly getForAppointment = vi.fn();
   readonly getForPatient = vi.fn();
+}
+
+class ReportAccessServiceStub {
+  readonly busyReportId = signal<string | null>(null);
+  readonly errorReportId = signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+  readonly view = vi.fn();
+  readonly download = vi.fn();
 }
 
 const historyFixture: RecordHistory = {
@@ -65,7 +75,10 @@ describe('RecordHistoryView', () => {
 
     await TestBed.configureTestingModule({
       imports: [RecordHistoryView],
-      providers: [{ provide: RecordHistoryService, useValue: service }],
+      providers: [
+        { provide: RecordHistoryService, useValue: service },
+        { provide: ReportAccessService, useValue: new ReportAccessServiceStub() },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RecordHistoryView);
@@ -289,9 +302,7 @@ describe('RecordHistoryView', () => {
   });
 
   it('uses the patient wording for a missing record and keeps the doctor wording separate', async () => {
-    service.getForPatient.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 409 })),
-    );
+    service.getForPatient.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
 
     await render('patient');
 
@@ -339,7 +350,12 @@ describe('RecordHistoryView', () => {
     };
 
     service.getForAppointment
-      .mockReturnValueOnce(of({ ...historyFixture, diagnoses: { ...historyFixture.diagnoses, page: 1, totalCount: 45 } }))
+      .mockReturnValueOnce(
+        of({
+          ...historyFixture,
+          diagnoses: { ...historyFixture.diagnoses, page: 1, totalCount: 45 },
+        }),
+      )
       .mockReturnValueOnce(slowPage.asObservable())
       .mockReturnValueOnce(of(page3));
 

@@ -201,7 +201,15 @@ shared loading/empty/confirmation components, and a footer API status that calls
 surface: `/login`, patient-only `/register` and `/profile`, ProblemDetails and inline validation, the four role
 guards, a `sessionStorage` session, a Bearer interceptor that refreshes once on `401`, a single-flight refresh
 coordinator that prevents a rotated token from being presented twice, and the session-expiry return to login
-(ADR-0017, Accepted). The product screens are still being built in the record-module PRs.
+(ADR-0017, Accepted). MP-64 makes the first product screens reachable: `/patient` composes the F8 history view with
+the F9 report upload, and `/doctor` (and `/doctor/visits/:appointmentId`) opens a visit's record with the same report
+actions. The history list owns the paged `ReportMetadata` shape and `report.models.ts` re-exports it, so one model
+serves both screens. View and Download go through `ReportAccessService`: the blank tab is opened inside the click
+before the request, one blob URL lives at a time and the previous one is revoked, the download anchor is attached for
+the click, and the saved name is derived from the validated media type. The upload refuses a file over 10 MB in the
+browser, accepts exactly 10 MB, disables the picker while an upload is in flight and refreshes the history when it
+succeeds. Both record services call through `ApiService`, so the configured origin and the Bearer/refresh interceptor
+apply. The remaining product screens are still being built in the record-module PRs.
 Everything the README or the planning document describes
 as planned is a target, not a fact. Trust the code, the `.csproj` files and `package.json` over prose.
 

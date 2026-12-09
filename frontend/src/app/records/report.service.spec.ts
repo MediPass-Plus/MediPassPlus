@@ -1,7 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { ApiService } from '../core/api.service';
+import { SILENT_REQUEST } from '../core/silent-request';
 import { ReportMetadata } from './report.models';
 import { ReportService } from './report.service';
 
@@ -15,6 +17,7 @@ const metadata: ReportMetadata = {
 
 describe('ReportService', () => {
   let service: ReportService;
+  let api: ApiService;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
@@ -23,6 +26,7 @@ describe('ReportService', () => {
     });
 
     service = TestBed.inject(ReportService);
+    api = TestBed.inject(ApiService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -36,9 +40,12 @@ describe('ReportService', () => {
       responseBody = response;
     });
 
-    const request = httpMock.expectOne('/api/records/record-1/reports');
+    const request = httpMock.expectOne(
+      (request) => request.url === api.url('/records/record-1/reports'),
+    );
 
     expect(request.request.method).toBe('POST');
+    expect(request.request.context.get(SILENT_REQUEST)).toBe(true);
 
     const body = request.request.body as FormData;
 
@@ -63,10 +70,11 @@ describe('ReportService', () => {
       responseBody = response;
     });
 
-    const request = httpMock.expectOne('/api/reports/report-1');
+    const request = httpMock.expectOne((request) => request.url === api.url('/reports/report-1'));
 
     expect(request.request.method).toBe('GET');
     expect(request.request.responseType).toBe('blob');
+    expect(request.request.context.get(SILENT_REQUEST)).toBe(true);
 
     request.flush(blob);
 
@@ -83,7 +91,7 @@ describe('ReportService', () => {
     });
 
     httpMock
-      .expectOne('/api/reports/report-1')
+      .expectOne((request) => request.url === api.url('/reports/report-1'))
       .flush(new Blob([JSON.stringify({ title: 'Not found.' })], { type: 'application/json' }), {
         status: 404,
         statusText: 'Not Found',

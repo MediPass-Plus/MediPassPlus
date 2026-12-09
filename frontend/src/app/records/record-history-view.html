@@ -87,12 +87,13 @@
       } @else {
         <ul class="reports">
           @for (report of record.reports.items; track report.id) {
-            <li class="report">
+            <li class="report" [attr.id]="'report-summary-' + report.id">
               <span class="report-type">{{ contentTypeLabel(report.contentType) }}</span>
               <span class="report-size">{{ formatFileSize(report.sizeBytes) }}</span>
               <span class="report-date">
                 Uploaded {{ report.uploadedAtUtc | date: 'medium' }}
               </span>
+              <app-report-actions [report]="report" />
             </li>
           }
         </ul>

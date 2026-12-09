@@ -1,5 +1,5 @@
-<section class="report-view" aria-labelledby="reports-heading">
-  <h2 id="reports-heading">Reports</h2>
+<section class="report-view" aria-labelledby="report-upload-heading">
+  <h2 id="report-upload-heading">Upload a report</h2>
 
   @if (recordId() === null) {
     <p class="notice" role="status">
@@ -43,39 +43,4 @@
       {{ uploading() ? 'Uploading…' : 'Upload report' }}
     </button>
   </div>
-
-  <ul class="reports" aria-label="Stored reports">
-    @for (report of reports(); track report.id) {
-      <li class="report">
-        <div class="report-info" [attr.id]="'report-summary-' + report.id">
-          <span class="report-type">{{ reportType(report) }}</span>
-          <span class="report-size">{{ reportSize(report) }}</span>
-          <span class="report-date">Uploaded {{ report.uploadedAtUtc | date: 'medium' }}</span>
-        </div>
-
-        <div class="report-actions">
-          <button
-            type="button"
-            class="button secondary view"
-            [disabled]="busyReportId() !== null"
-            [attr.aria-describedby]="'report-summary-' + report.id"
-            (click)="view(report)"
-          >
-            View
-          </button>
-          <button
-            type="button"
-            class="button secondary download"
-            [disabled]="busyReportId() !== null"
-            [attr.aria-describedby]="'report-summary-' + report.id"
-            (click)="download(report)"
-          >
-            Download
-          </button>
-        </div>
-      </li>
-    } @empty {
-      <li class="empty">No reports have been uploaded.</li>
-    }
-  </ul>
 </section>

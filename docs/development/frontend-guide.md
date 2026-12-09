@@ -127,6 +127,19 @@ Screens:
 The auth specs cover the session, service, interceptor (token attach, single-flight refresh, retry, refusal
 redirect), the guards and the three screens.
 
+## Records and reports (MP-64)
+
+- `/patient` renders `PatientRecordsScreen`: the F8 `RecordHistoryView` on `GET api/me/history` plus the F9
+  `ReportUploadView`.
+- `/doctor` and `/doctor/visits/:appointmentId` render `VisitRecordsScreen`. The bare route asks for the appointment
+  id; the parameterised route reads `GET api/appointments/{id}/history` under the visit's active grant.
+
+The history list owns the paged report rows and the `ReportMetadata` shape; `report.models.ts` re-exports it, so never
+create a second copy. View and Download go through the root `ReportAccessService`: one blob URL at a time, the blank
+tab is opened inside the click, and the saved name is derived from the validated media type. Never address a report by
+a storage path or a public URL (ADR-0015). A successful upload refreshes the history, and every refusal is rendered on
+the row or the form, so both record services send `SILENT_REQUEST`.
+
 ## Paging
 
 The API pages list endpoints with `page` and `pageSize`: default 20, maximum 50 (NFR-PRF-04). Validate the values on

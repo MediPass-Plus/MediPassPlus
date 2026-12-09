@@ -3,16 +3,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 
 import { DEFAULT_PAGE_SIZE, HistoryViewer, RecordHistory } from './record-history.models';
 import { RecordHistoryService } from './record-history.service';
+import { ReportActions } from './report-actions';
 
 /** A refusal the view renders instead of an empty screen. */
 interface HistoryRefusal {
@@ -30,19 +34,23 @@ interface HistoryRefusal {
  */
 @Component({
   selector: 'app-record-history-view',
-  imports: [DatePipe],
+  imports: [DatePipe, ReportActions],
   templateUrl: './record-history-view.html',
   styleUrl: './record-history-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecordHistoryView {
   private readonly historyService = inject(RecordHistoryService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Which surface is rendered. */
   readonly viewer = input.required<HistoryViewer>();
 
   /** The appointment the visit history belongs to. Required for a doctor, ignored for a patient. */
   readonly appointmentId = input<number | null>(null);
+
+  /** Emits each record the server returned, so a host can compose the report screen without a second read. */
+  readonly loaded = output<RecordHistory>();
 
   /** The diagnoses page size; the service keeps it within 1..50. */
   readonly pageSize = input(DEFAULT_PAGE_SIZE);
@@ -190,7 +198,7 @@ export class RecordHistoryView {
     this.loading.set(true);
     this.refusal.set(null);
 
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (record) => {
         if (requestSequence !== this.requestSequence) {
           return;
@@ -198,6 +206,7 @@ export class RecordHistoryView {
 
         this.history.set(record);
         this.loading.set(false);
+        this.loaded.emit(record);
       },
       error: (error: HttpErrorResponse) => {
         if (requestSequence !== this.requestSequence) {

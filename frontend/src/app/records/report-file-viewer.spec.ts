@@ -75,11 +75,11 @@ describe('ReportFileViewer', () => {
 
   it('downloads through an attached anchor with the derived name, then removes it', () => {
     let attachedAtClick = false;
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        attachedAtClick = this.isConnected;
-      });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      attachedAtClick = this.isConnected;
+    });
 
     viewer.download('blob:report', 'report-report-1.pdf');
 

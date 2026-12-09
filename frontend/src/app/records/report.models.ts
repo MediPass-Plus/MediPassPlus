@@ -23,18 +23,10 @@ export type AllowedReportContentType = (typeof ALLOWED_REPORT_CONTENT_TYPES)[num
 /**
  * The metadata the server returns for a stored report; the file bytes and stored name are not included.
  *
- * Ownership: the history views (F8, MP-63) own the record list and its paging; this upload screen owns choosing and
- * sending a file and acting on a stored row. Both copies are deliberately kept structurally identical to
- * `ReportMetadataResponse` until the two screens are composed, at which point the history model becomes the single
- * source of this shape (review on PR #87).
+ * The history views (F8, MP-63) own this shape and its paging; this screen re-exports it so both surfaces stay
+ * structurally identical to `ReportMetadataResponse` (review on PR #87).
  */
-export interface ReportMetadata {
-  id: string;
-  contentType: string;
-  sizeBytes: number;
-  uploadedAtUtc: string;
-  uploadedByUserId: string;
-}
+export type { ReportMetadata } from './record-history.models';
 
 /** The outcome of the browser-side check of a chosen file. */
 export type ReportFileValidation =
@@ -51,33 +43,6 @@ export function reportFileExtension(contentType: string): string {
     default:
       return 'jpg';
   }
-}
-
-/** A short label for a media type. */
-export function reportTypeLabel(contentType: string): string {
-  switch (normalizeContentType(contentType)) {
-    case 'application/pdf':
-      return 'PDF';
-    case 'image/png':
-      return 'PNG';
-    case 'image/jpeg':
-      return 'JPEG';
-    default:
-      return contentType;
-  }
-}
-
-/** Renders a byte count in a readable unit without pretending to more precision than it has. */
-export function formatFileSize(sizeBytes: number): string {
-  if (sizeBytes < 1024) {
-    return `${sizeBytes} B`;
-  }
-
-  if (sizeBytes < 1024 * 1024) {
-    return `${(sizeBytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /**
