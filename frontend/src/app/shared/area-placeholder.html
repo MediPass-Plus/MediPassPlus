@@ -1,0 +1,22 @@
+<section class="area-placeholder">
+  <header class="mp-page-header">
+    <p class="mp-eyebrow">{{ eyebrow() }}</p>
+    <h1 class="mp-page-header__title">{{ title() }}</h1>
+    @if (message()) {
+      <p class="mp-page-header__subtitle">{{ message() }}</p>
+    }
+  </header>
+
+  <div class="mp-card">
+    <div class="mp-card__body mp-stack">
+      <p class="mp-text-muted">
+        This area is ready for its feature screen. The shared layout, API service and error handling are
+        already in place.
+      </p>
+      <div class="mp-cluster">
+        <a class="mp-button mp-button--secondary" routerLink="/home">Back to home</a>
+        <a class="mp-button mp-button--ghost" routerLink="/design-system">Open the design system</a>
+      </div>
+    </div>
+  </div>
+</section>

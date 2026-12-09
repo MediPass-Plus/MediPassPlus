@@ -196,4 +196,39 @@ Synthetic example only.</textarea>
       <span class="radius-sample radius-sample--pill">Pill</span>
     </div>
   </section>
+
+  <section class="showcase" aria-labelledby="shared-heading">
+    <h2 id="shared-heading">Shared components</h2>
+    <p class="mp-text-muted">
+      The F1 shell provides these building blocks so a feature screen does not duplicate loading, empty or
+      confirmation states.
+    </p>
+    <div class="stack">
+      <div class="mp-card">
+        <div class="mp-card__body row">
+          <app-loading-spinner label="Loading the record" />
+          <app-loading-spinner label="Saving" size="sm" />
+        </div>
+      </div>
+      <app-empty-state title="No reports yet" message="Upload a report to see it here.">
+        <button class="mp-button" type="button">Upload a report</button>
+      </app-empty-state>
+      <div class="row">
+        <button class="mp-button" type="button" (click)="confirmDialog.open()">
+          Open confirmation
+        </button>
+        <button class="mp-button mp-button--secondary" type="button" (click)="showToast()">
+          Show a toast
+        </button>
+      </div>
+      <app-confirmation-dialog
+        #confirmDialog
+        title="End access?"
+        message="The doctor will lose access to this record immediately."
+        confirmLabel="End access"
+        cancelLabel="Keep access"
+        variant="danger"
+      />
+    </div>
+  </section>
 </section>

@@ -1,0 +1,32 @@
+<section class="home" aria-labelledby="home-title">
+  <header class="mp-page-header">
+    <p class="mp-eyebrow">MediPass+ frontend</p>
+    <h1 id="home-title" class="mp-page-header__title">One shell for every role</h1>
+    <p class="mp-page-header__subtitle">
+      The shared layout, API service and error handling are in place. Choose an area to open its route
+      scaffold; the feature tickets replace each scaffold with the real screen.
+    </p>
+  </header>
+
+  <div class="home__grid">
+    @for (area of areas; track area.path) {
+      <a class="mp-card home__card" [routerLink]="area.path">
+        <span class="mp-badge mp-badge--brand">{{ area.role }}</span>
+        <h2 class="home__card-title">{{ area.title }}</h2>
+        <p class="mp-text-muted">{{ area.description }}</p>
+        <span class="home__card-link">Open area</span>
+      </a>
+    }
+  </div>
+
+  <div class="mp-card">
+    <div class="mp-card__body mp-stack">
+      <h2>Reference</h2>
+      <p class="mp-text-muted">
+        The design system page documents the shared tokens, controls, feedback classes and the F1
+        shared components.
+      </p>
+      <a class="mp-button mp-button--secondary" routerLink="/design-system">Open the design system</a>
+    </div>
+  </div>
+</section>

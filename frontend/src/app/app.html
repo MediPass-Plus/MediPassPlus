@@ -8,6 +8,11 @@
     </a>
 
     <nav class="app-nav" aria-label="Primary">
+      <a routerLink="/home" routerLinkActive="is-active" ariaCurrentWhenActive="page">Home</a>
+      <a routerLink="/patient" routerLinkActive="is-active" ariaCurrentWhenActive="page">Patient</a>
+      <a routerLink="/doctor" routerLinkActive="is-active" ariaCurrentWhenActive="page">Doctor</a>
+      <a routerLink="/staff" routerLinkActive="is-active" ariaCurrentWhenActive="page">Staff</a>
+      <a routerLink="/admin" routerLinkActive="is-active" ariaCurrentWhenActive="page">Admin</a>
       <a routerLink="/design-system" routerLinkActive="is-active" ariaCurrentWhenActive="page">
         Design system
       </a>
@@ -20,5 +25,8 @@
 </main>
 
 <footer class="app-footer">
-  <p>MediPass+ · Privacy-first medical history</p>
+  <p>MediPass+ &middot; Privacy-first medical history</p>
+  <app-api-status />
 </footer>
+
+<app-toast-host />

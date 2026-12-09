@@ -1,0 +1,15 @@
+<div class="toast-host" aria-live="polite" aria-atomic="false">
+  @for (toast of toasts(); track toast.id) {
+    <div class="toast" [class]="'toast toast--' + toast.kind" [attr.role]="roleFor(toast.kind)">
+      <p class="toast__message">{{ toast.message }}</p>
+      <button
+        type="button"
+        class="toast__dismiss"
+        (click)="dismiss(toast.id)"
+        aria-label="Dismiss notification"
+      >
+        &times;
+      </button>
+    </div>
+  }
+</div>
