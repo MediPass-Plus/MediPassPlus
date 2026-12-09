@@ -26,7 +26,9 @@ bld/
 # .NET Core
 project.lock.json
 project.fragment.lock.json
-artifacts/
+artifacts/*
+# D6 deliverable: the project infographic is tracked on purpose
+!artifacts/infographic/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
