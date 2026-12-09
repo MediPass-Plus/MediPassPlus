@@ -71,20 +71,24 @@ export class ReportUploadView implements OnDestroy {
     () => this.recordId() !== null && this.selectedFile() !== null && !this.uploading(),
   );
 
-  private readonly createdUrls: string[] = [];
+  /** The blob URL for the report that is currently shown; at most one is alive, so a long visit cannot fill memory. */
+  private currentUrl: string | null = null;
 
   ngOnDestroy(): void {
-    for (const url of this.createdUrls) {
-      this.fileViewer.revokeUrl(url);
-    }
-
-    this.createdUrls.length = 0;
+    this.releaseCurrentUrl();
   }
 
   /** Checks a chosen file and keeps it only when the browser-side rules pass. */
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
+
+    if (this.uploading()) {
+      // The input is disabled while a request is in flight; refuse a programmatic change instead of losing the
+      // already-uploading selection when the success callback clears it.
+      input.value = '';
+      return;
+    }
 
     this.selectedFile.set(null);
     this.validationError.set(null);
@@ -112,7 +116,7 @@ export class ReportUploadView implements OnDestroy {
 
     if (recordId === null) {
       this.errorMessage.set(
-        'Open a visit first: a report is uploaded to the record of that visit.',
+        'A report is uploaded to a medical record. Choose a visit or your record first.',
       );
       return;
     }
@@ -149,9 +153,21 @@ export class ReportUploadView implements OnDestroy {
     });
   }
 
-  /** Fetches the report and opens it in a new tab. Nothing is written to disk. */
+  /** Fetches the report and opens it in a tab that was already opened by the click. Nothing is written to disk. */
   view(report: ReportMetadata): void {
-    this.fetchReport(report, (url) => this.fileViewer.open(url));
+    if (this.busyReportId() !== null) {
+      return;
+    }
+
+    // Open the tab inside the click handler: a window opened after the HTTP response is no longer the user's gesture
+    // and browsers block it as a popup.
+    const tab = this.fileViewer.openBlankTab();
+
+    this.fetchReport(
+      report,
+      (url) => this.fileViewer.showInTab(tab, url),
+      () => this.fileViewer.closeTab(tab),
+    );
   }
 
   /** Fetches the report and saves it under a name derived from its validated type. */
@@ -172,7 +188,11 @@ export class ReportUploadView implements OnDestroy {
     return formatFileSize(report.sizeBytes);
   }
 
-  private fetchReport(report: ReportMetadata, useUrl: (url: string) => void): void {
+  private fetchReport(
+    report: ReportMetadata,
+    useUrl: (url: string) => void,
+    onFailure?: () => void,
+  ): void {
     if (this.busyReportId() !== null) {
       return;
     }
@@ -182,18 +202,31 @@ export class ReportUploadView implements OnDestroy {
 
     this.reportService.download(report.id).subscribe({
       next: (blob) => {
+        // Keep one temporary URL alive at a time; the previous report has already been handed to its tab or download.
+        this.releaseCurrentUrl();
+
         // The URL points at bytes this tab already received; it is never a public report address.
         const url = this.fileViewer.createUrl(blob);
 
-        this.createdUrls.push(url);
+        this.currentUrl = url;
         useUrl(url);
         this.busyReportId.set(null);
       },
       error: (error: HttpErrorResponse) => {
         this.busyReportId.set(null);
         this.errorMessage.set(this.downloadErrorMessage(error));
+        onFailure?.();
       },
     });
+  }
+
+  private releaseCurrentUrl(): void {
+    if (this.currentUrl === null) {
+      return;
+    }
+
+    this.fileViewer.revokeUrl(this.currentUrl);
+    this.currentUrl = null;
   }
 
   private clearFileInput(): void {

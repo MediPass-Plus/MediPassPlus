@@ -20,7 +20,14 @@ export const ALLOWED_REPORT_CONTENT_TYPES = ['application/pdf', 'image/jpeg', 'i
 /** One of the three media types a report may have. */
 export type AllowedReportContentType = (typeof ALLOWED_REPORT_CONTENT_TYPES)[number];
 
-/** The metadata the server returns for a stored report; the file bytes and stored name are not included. */
+/**
+ * The metadata the server returns for a stored report; the file bytes and stored name are not included.
+ *
+ * Ownership: the history views (F8, MP-63) own the record list and its paging; this upload screen owns choosing and
+ * sending a file and acting on a stored row. Both copies are deliberately kept structurally identical to
+ * `ReportMetadataResponse` until the two screens are composed, at which point the history model becomes the single
+ * source of this shape (review on PR #87).
+ */
 export interface ReportMetadata {
   id: string;
   contentType: string;

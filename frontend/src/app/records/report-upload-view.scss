@@ -54,6 +54,12 @@
   font: inherit;
 }
 
+.field-input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
 .selected {
   margin: 0;
   color: #4b5563;

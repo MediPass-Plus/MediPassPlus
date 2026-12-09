@@ -3,7 +3,7 @@
 
   @if (recordId() === null) {
     <p class="notice" role="status">
-      Open a visit first: a report is uploaded to the record of that visit.
+      A report is uploaded to a medical record. Choose a visit or your record first.
     </p>
   }
 
@@ -25,6 +25,7 @@
       class="field-input"
       type="file"
       [attr.accept]="accept"
+      [disabled]="uploading()"
       (change)="onFileSelected($event)"
     />
 
@@ -46,7 +47,7 @@
   <ul class="reports" aria-label="Stored reports">
     @for (report of reports(); track report.id) {
       <li class="report">
-        <div class="report-info">
+        <div class="report-info" [attr.id]="'report-summary-' + report.id">
           <span class="report-type">{{ reportType(report) }}</span>
           <span class="report-size">{{ reportSize(report) }}</span>
           <span class="report-date">Uploaded {{ report.uploadedAtUtc | date: 'medium' }}</span>
@@ -57,6 +58,7 @@
             type="button"
             class="button secondary view"
             [disabled]="busyReportId() !== null"
+            [attr.aria-describedby]="'report-summary-' + report.id"
             (click)="view(report)"
           >
             View
@@ -65,6 +67,7 @@
             type="button"
             class="button secondary download"
             [disabled]="busyReportId() !== null"
+            [attr.aria-describedby]="'report-summary-' + report.id"
             (click)="download(report)"
           >
             Download

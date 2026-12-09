@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { ReportFileViewer } from './report-file-viewer';
 import { REPORT_ACCEPT, ReportMetadata } from './report.models';
@@ -13,8 +13,12 @@ class ReportServiceStub {
 }
 
 class ReportFileViewerStub {
+  readonly blankTab = { closed: false, location: { replace: vi.fn() } } as unknown as Window;
   readonly createUrl = vi.fn(() => 'blob:mock');
   readonly revokeUrl = vi.fn();
+  readonly openBlankTab = vi.fn(() => this.blankTab);
+  readonly showInTab = vi.fn();
+  readonly closeTab = vi.fn();
   readonly open = vi.fn();
   readonly download = vi.fn();
 }
@@ -36,6 +40,10 @@ const pngMetadata: ReportMetadata = {
 
 function pdfFile(): File {
   return new File(['%PDF-1.7 synthetic'], 'scan.pdf', { type: 'application/pdf' });
+}
+
+function pngFile(): File {
+  return new File(['png bytes'], 'photo.png', { type: 'image/png' });
 }
 
 describe('ReportUploadView', () => {
@@ -144,6 +152,45 @@ describe('ReportUploadView', () => {
     expect(component.selectedFile()).toBeNull();
   });
 
+  it('accepts a file of exactly 10 MB', async () => {
+    await render();
+
+    selectFile({
+      name: 'exact.pdf',
+      type: 'application/pdf',
+      size: 10 * 1024 * 1024,
+    } as File);
+
+    expect(component.selectedFile()).not.toBeNull();
+    expect(component.validationError()).toBeNull();
+  });
+
+  it('disables the file input while an upload is in flight and keeps the current selection', async () => {
+    const pending = new Subject<ReportMetadata>();
+    service.upload.mockReturnValue(pending.asObservable());
+    await render();
+
+    selectFile(pdfFile());
+    component.upload();
+    fixture.detectChanges();
+
+    expect(element<HTMLInputElement>('#report-file').disabled).toBe(true);
+
+    component.onFileSelected({
+      target: { files: [pngFile()], value: 'photo.png' },
+    } as unknown as Event);
+
+    expect(component.selectedFile()?.name).toBe('scan.pdf');
+
+    pending.next(metadata);
+    pending.complete();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element<HTMLInputElement>('#report-file').disabled).toBe(false);
+  });
+
   it('uploads a valid file, appends the metadata and clears the selection', async () => {
     service.upload.mockReturnValue(of(metadata));
     await render();
@@ -226,8 +273,8 @@ describe('ReportUploadView', () => {
     fixture.detectChanges();
 
     expect(service.upload).not.toHaveBeenCalled();
-    expect(text('.notice')).toContain('Open a visit first');
-    expect(text('.alert-error')).toContain('Open a visit first');
+    expect(text('.notice')).toContain('Choose a visit or your record first');
+    expect(text('.alert-error')).toContain('Choose a visit or your record first');
   });
 
   it('renders stored report metadata and an empty state without a public file URL', async () => {
@@ -243,9 +290,14 @@ describe('ReportUploadView', () => {
 
     expect(fixture.nativeElement.querySelectorAll('.report')).toHaveLength(2);
     expect(fixture.nativeElement.querySelector('a[href]')).toBeNull();
+
+    const firstView = element<HTMLButtonElement>('.report .view');
+
+    expect(firstView.getAttribute('aria-describedby')).toBe('report-summary-report-1');
+    expect(element<HTMLElement>('#report-summary-report-1').textContent).toContain('PDF');
   });
 
-  it('views a report through the checked endpoint as a blob URL', async () => {
+  it('opens the report tab during the click, then navigates it once the bytes arrive', async () => {
     service.download.mockReturnValue(of(new Blob(['%PDF-1.7 synthetic'])));
     await render('record-1', [metadata]);
 
@@ -253,8 +305,66 @@ describe('ReportUploadView', () => {
     fixture.detectChanges();
 
     expect(service.download).toHaveBeenCalledWith('report-1');
+    expect(viewer.openBlankTab).toHaveBeenCalledTimes(1);
     expect(viewer.createUrl).toHaveBeenCalled();
-    expect(viewer.open).toHaveBeenCalledWith('blob:mock');
+    expect(viewer.showInTab).toHaveBeenCalledWith(viewer.blankTab, 'blob:mock');
+    expect(viewer.open).not.toHaveBeenCalled();
+  });
+
+  it('closes the blank tab instead of showing a refusal', async () => {
+    service.download.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 403, statusText: 'Forbidden' })),
+    );
+    await render('record-1', [metadata]);
+
+    element<HTMLButtonElement>('.report .view').click();
+    fixture.detectChanges();
+
+    expect(viewer.showInTab).not.toHaveBeenCalled();
+    expect(viewer.closeTab).toHaveBeenCalledWith(viewer.blankTab);
+    expect(text('.alert-error')).toContain('not available to you');
+  });
+
+  it('releases the previous blob URL before holding a new one', async () => {
+    service.download.mockReturnValue(of(new Blob(['%PDF-1.7 synthetic'])));
+    await render('record-1', [metadata, pngMetadata]);
+
+    element<HTMLButtonElement>('.report .view').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    viewer.createUrl.mockReturnValue('blob:mock-2');
+
+    element<HTMLButtonElement>('.report .download').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(viewer.revokeUrl).toHaveBeenCalledWith('blob:mock');
+    expect(viewer.download).toHaveBeenCalledWith('blob:mock-2', 'report-report-1.pdf');
+  });
+
+  it('explains an expired session on upload and on download', async () => {
+    service.upload.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' })),
+    );
+    service.download.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 401, statusText: 'Unauthorized' })),
+    );
+    await render('record-1', [metadata]);
+
+    selectFile(pdfFile());
+    component.upload();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text('.alert-error')).toBe('Your session expired. Sign in again.');
+
+    element<HTMLButtonElement>('.report .view').click();
+    fixture.detectChanges();
+
+    expect(text('.alert-error')).toBe('Your session expired. Sign in again.');
+    expect(viewer.closeTab).toHaveBeenCalledWith(viewer.blankTab);
   });
 
   it('downloads a report with a file name derived from its validated type', async () => {
