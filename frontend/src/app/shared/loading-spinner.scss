@@ -1,0 +1,31 @@
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-space-2);
+}
+
+.spinner__ring {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--mp-color-border);
+  border-top-color: var(--mp-color-primary);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.spinner--sm .spinner__ring {
+  width: 1rem;
+  height: 1rem;
+}
+
+.spinner--lg .spinner__ring {
+  width: 2rem;
+  height: 2rem;
+  border-width: 3px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

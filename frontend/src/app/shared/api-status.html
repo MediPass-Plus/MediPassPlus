@@ -1,0 +1,15 @@
+<span class="api-status" [attr.data-state]="state()" role="status">
+  <span class="api-status__dot" aria-hidden="true"></span>
+  @switch (state()) {
+    @case ('checking') {
+      <span>Checking API...</span>
+    }
+    @case ('online') {
+      <span>API connected</span>
+    }
+    @case ('offline') {
+      <span>API unreachable</span>
+      <button type="button" class="api-status__retry" (click)="check()">Retry</button>
+    }
+  }
+</span>

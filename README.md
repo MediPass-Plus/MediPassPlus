@@ -161,9 +161,14 @@ Seeders run automatically when the API starts in the Development environment.
 
 ```bash
 cd frontend
-npm install
-ng serve
+npm ci
+npm start
 ```
+
+The dev server runs on `http://localhost:4200` and calls the API on `http://localhost:5114` through
+`environment.apiBaseUrl`; the API's `Cors:AllowedOrigins` must name the Angular origin. There is no dev-server proxy.
+The footer shows `API connected` when the shell reaches the anonymous clinics endpoint. How to add a page or a service
+is in [`docs/development/frontend-guide.md`](docs/development/frontend-guide.md).
 
 The phone camera needs HTTPS (or localhost) to scan the QR code.
 
@@ -175,6 +180,7 @@ The phone camera needs HTTPS (or localhost) to scan the QR code.
 - Deployment keys, the Data Protection ring and report storage: [`docs/operations/deployment-keys.md`](docs/operations/deployment-keys.md)
 - Docker Compose demo stack and troubleshooting: [`docs/operations/docker.md`](docs/operations/docker.md)
 - Rate limits, CORS, response headers, HTTPS and secret hygiene: [`docs/operations/platform-hardening.md`](docs/operations/platform-hardening.md)
+- Frontend shell, API service, error handling and the auth contract: [`docs/development/frontend-guide.md`](docs/development/frontend-guide.md)
 
 ## Working on the project
 

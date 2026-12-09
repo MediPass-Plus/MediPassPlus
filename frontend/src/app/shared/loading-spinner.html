@@ -1,0 +1,9 @@
+<span
+  class="spinner"
+  [class.spinner--sm]="size() === 'sm'"
+  [class.spinner--lg]="size() === 'lg'"
+  role="status"
+>
+  <span class="spinner__ring" aria-hidden="true"></span>
+  <span class="mp-visually-hidden">{{ label() }}</span>
+</span>

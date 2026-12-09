@@ -1,0 +1,30 @@
+@if (isOpen()) {
+  <div class="dialog-backdrop" (click)="onBackdrop($event)">
+    <section
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="title()"
+      tabindex="-1"
+    >
+      <h2 class="dialog__title">{{ title() }}</h2>
+      @if (message()) {
+        <p class="dialog__message">{{ message() }}</p>
+      }
+      <div class="dialog__actions">
+        <button type="button" class="mp-button mp-button--secondary" (click)="cancel()">
+          {{ cancelLabel() }}
+        </button>
+        <button
+          #confirmButton
+          type="button"
+          class="mp-button"
+          [class.mp-button--danger]="variant() === 'danger'"
+          (click)="confirm()"
+        >
+          {{ confirmLabel() }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

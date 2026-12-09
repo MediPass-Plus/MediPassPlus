@@ -191,8 +191,15 @@ and deactivation is proved to block login and refresh immediately while an alrea
 until it expires (ADR-0003 decision 5). The same PR folds the remaining raw `400` bodies of public registration and
 admin creation into the shared `ProblemDetails` envelope (ADR-0010); validation failures keep the
 `ValidationProblemDetails` `errors` bag, and every controller-level refusal has a stable title and a safe detail.
-The frontend now has a shared identity shell and a `/design-system` reference page built on the tokens in
-`frontend/src/styles/` (ADR-0016, Accepted); the product screens are still being built in the record-module PRs.
+The frontend has a shared identity shell and a `/design-system` reference page built on the tokens in
+`frontend/src/styles/` (ADR-0016, Accepted). MP-56 adds the F1 shell: a header/menu/footer layout, the role-area
+routes `/patient`, `/doctor`, `/staff` and `/admin` with placeholders, an `ApiService` on
+`environment.apiBaseUrl` (`http://localhost:5114` in development; the API's CORS policy names
+`http://localhost:4200`, and there is no dev-server proxy), a ProblemDetails error interceptor with a toast host,
+shared loading/empty/confirmation components, and a footer API status that calls
+`GET api/clinics?page=1&pageSize=1`. The how-to is `docs/development/frontend-guide.md`. F2 (MP-57) is the next
+ticket and will add the login/register pages, the Bearer/refresh interceptor and the role guards; the product
+screens are still being built in the record-module PRs.
 Everything the README or the planning document describes
 as planned is a target, not a fact. Trust the code, the `.csproj` files and `package.json` over prose.
 
@@ -514,6 +521,9 @@ exists, the sentence that says it does not is a bug, and a reader who trusts it 
 - C#: 4 spaces, file-scoped namespaces, `System` usings first, nullable enabled (`.editorconfig`).
 - Frontend: 2 spaces, Prettier `singleQuote` + width 100, standalone components, zoneless. Specs settle rendering
   with `await fixture.whenStable()`, not `detectChanges()`.
+- Frontend API calls go through `ApiService` and `environment.apiBaseUrl`; never hard-code an API origin and do not
+  add a dev-server proxy. The shell, error interceptor and shared components are documented in
+  `docs/development/frontend-guide.md`.
 - Paging everywhere: default 20, maximum 50 (NFR-PRF-04). Validate the page size instead of trusting it. The
   doctor's daily schedule (`GET api/doctors/me/schedule`) is the one documented exception: one clinic-local day for
   one doctor is a bounded set, so it returns the whole day ordered by start.
