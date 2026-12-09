@@ -176,14 +176,6 @@ The phone camera needs HTTPS (or localhost) to scan the QR code.
 - Docker Compose demo stack and troubleshooting: [`docs/operations/docker.md`](docs/operations/docker.md)
 - Rate limits, CORS, response headers, HTTPS and secret hygiene: [`docs/operations/platform-hardening.md`](docs/operations/platform-hardening.md)
 
-## Discussion materials
-
-The discussion demo uses the backend through Swagger UI and the visit-access QR helper. The Angular
-feature screens are still in progress and are not part of the demo.
-
-- Discussion deck: [`artifacts/discussion/MediPassPlus-DEPI-Discussion.pptx`](artifacts/discussion/MediPassPlus-DEPI-Discussion.pptx)
-- D6 infographic: [`artifacts/infographic/`](artifacts/infographic/) — PNG, one-slide PPTX and editable HTML source
-
 ## Working on the project
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start: branch names, commit messages, pull requests and reviews.
