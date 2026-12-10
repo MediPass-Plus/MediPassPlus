@@ -170,6 +170,10 @@ The dev server runs on `http://localhost:4200` and calls the API on `http://loca
 The footer shows `API connected` when the shell reaches the anonymous clinics endpoint. How to add a page or a service
 is in [`docs/development/frontend-guide.md`](docs/development/frontend-guide.md).
 
+The routed product screens are `/patient` (a Patient's own history plus the report upload) and `/doctor` (a Doctor
+opens a visit by appointment id, with the same report actions). Admin and Staff accounts can sign in but have no
+routed product screen yet.
+
 The phone camera needs HTTPS (or localhost) to scan the QR code.
 
 ## Documentation

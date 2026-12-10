@@ -1,0 +1,14 @@
+<section class="records-screen" aria-labelledby="my-records-heading">
+  <header class="mp-page-header">
+    <p class="mp-eyebrow">Patient</p>
+    <h1 id="my-records-heading" class="mp-page-header__title">My medical record</h1>
+    <p class="mp-page-header__subtitle">
+      Your permanent record is available at any time. Reports are stored privately and are only
+      served back to you through the checked endpoint.
+    </p>
+  </header>
+
+  <app-record-history-view viewer="patient" (loaded)="onHistoryLoaded($event)" />
+
+  <app-report-upload-view [recordId]="medicalRecordId()" (uploaded)="onUploaded()" />
+</section>

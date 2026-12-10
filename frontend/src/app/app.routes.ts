@@ -37,26 +37,30 @@ export const routes: Routes = [
   {
     path: 'patient',
     loadComponent: () =>
-      import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+      import('./records/patient-records-screen').then((module) => module.PatientRecordsScreen),
     canActivate: [patientGuard],
-    data: {
-      eyebrow: 'Patient area',
-      title: 'Your medical record',
-      message: 'Appointments, medical history and reports will live here.',
-    },
-    title: 'Patient area - MediPass+',
+    title: 'My medical record - MediPass+',
   },
   {
     path: 'doctor',
     loadComponent: () =>
-      import('./shared/area-placeholder').then((module) => module.AreaPlaceholder),
+      import('./records/visit-records-screen').then((module) => module.VisitRecordsScreen),
     canActivate: [doctorGuard],
-    data: {
-      eyebrow: 'Doctor area',
-      title: 'Today and the visit workspace',
-      message: 'The daily schedule and the visit-access screens will live here.',
-    },
-    title: 'Doctor area - MediPass+',
+    title: 'Open a visit - MediPass+',
+  },
+  {
+    path: 'doctor/visits',
+    loadComponent: () =>
+      import('./records/visit-records-screen').then((module) => module.VisitRecordsScreen),
+    canActivate: [doctorGuard],
+    title: 'Open a visit - MediPass+',
+  },
+  {
+    path: 'doctor/visits/:appointmentId',
+    loadComponent: () =>
+      import('./records/visit-records-screen').then((module) => module.VisitRecordsScreen),
+    canActivate: [doctorGuard],
+    title: 'Visit record - MediPass+',
   },
   {
     path: 'staff',
