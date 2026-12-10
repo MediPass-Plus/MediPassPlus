@@ -1,0 +1,46 @@
+<section class="report-view" aria-labelledby="report-upload-heading">
+  <h2 id="report-upload-heading">Upload a report</h2>
+
+  @if (recordId() === null) {
+    <p class="notice" role="status">
+      A report is uploaded to a medical record. Choose a visit or your record first.
+    </p>
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  @if (statusMessage(); as message) {
+    <p class="alert alert-success" role="status">{{ message }}</p>
+  }
+
+  <div class="upload">
+    <label class="field-label" for="report-file">
+      Upload a report (PDF, JPEG or PNG, up to {{ maxSizeLabel }})
+    </label>
+    <input
+      #fileInput
+      id="report-file"
+      class="field-input"
+      type="file"
+      [attr.accept]="accept"
+      [disabled]="uploading()"
+      (change)="onFileSelected($event)"
+    />
+
+    @if (selectedFileName(); as name) {
+      <p class="selected">
+        Selected: <span class="file-name">{{ name }}</span>
+      </p>
+    }
+
+    @if (validationError(); as message) {
+      <p class="field-error" role="alert">{{ message }}</p>
+    }
+
+    <button type="button" class="button" [disabled]="!canUpload()" (click)="upload()">
+      {{ uploading() ? 'Uploading…' : 'Upload report' }}
+    </button>
+  </div>
+</section>

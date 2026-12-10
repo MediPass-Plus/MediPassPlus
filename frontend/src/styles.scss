@@ -1,1 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
+// MediPass+ global styles. The identity is defined once here and consumed by every screen.
+// See docs/architecture/decisions/0016-frontend-visual-identity.md.
+
+@use './styles/tokens';
+@use './styles/base';
+@use './styles/components';

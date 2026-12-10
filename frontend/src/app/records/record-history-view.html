@@ -1,0 +1,127 @@
+<section class="history-view" aria-labelledby="history-heading">
+  <h2 id="history-heading">
+    {{ viewer() === 'doctor' ? 'Medical history' : 'My medical history' }}
+  </h2>
+
+  @if (loading()) {
+    <p class="status" role="status">Loading the record…</p>
+  }
+
+  @if (refusal(); as refusal) {
+    <div class="refusal" role="alert">
+      <h3 class="refusal-title">{{ refusal.title }}</h3>
+      <p class="refusal-message">{{ refusal.message }}</p>
+      <button type="button" class="retry" (click)="refresh()">Try again</button>
+    </div>
+  }
+
+  @if (history(); as record) {
+    <section class="block" aria-labelledby="diagnoses-heading">
+      <h3 id="diagnoses-heading">Diagnoses</h3>
+
+      @if (record.diagnoses.items.length === 0) {
+        <p class="empty">{{ emptyDiagnosesMessage() }}</p>
+      } @else {
+        <ol class="diagnoses">
+          @for (diagnosis of record.diagnoses.items; track diagnosis.id) {
+            <li class="diagnosis">
+              <p class="description">{{ diagnosis.description }}</p>
+
+              @if (diagnosis.supersedesDiagnosisId) {
+                <p class="correction">This diagnosis corrects an earlier one.</p>
+              }
+
+              <p class="meta">Recorded {{ diagnosis.diagnosedAtUtc | date: 'medium' }}</p>
+
+              @if (diagnosis.prescriptions.length > 0) {
+                <ul class="prescriptions">
+                  @for (prescription of diagnosis.prescriptions; track prescription.id) {
+                    <li class="prescription">
+                      <span class="medicine">{{ prescription.medicineName }}</span>
+                      <span class="dosage">{{ prescription.dosage }}</span>
+                      @if (prescription.notes) {
+                        <span class="notes">{{ prescription.notes }}</span>
+                      }
+                      @if (prescription.supersedesPrescriptionId) {
+                        <span class="correction">corrects an earlier prescription</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ol>
+      }
+
+      @if (record.diagnoses.totalCount > record.diagnoses.pageSize) {
+        <nav class="pager diagnoses-pager" aria-label="Diagnosis pages">
+          <button
+            type="button"
+            class="previous"
+            [disabled]="record.diagnoses.page <= 1"
+            (click)="goToDiagnosisPage(record.diagnoses.page - 1)"
+          >
+            Previous
+          </button>
+          <span class="page-status">
+            Page {{ record.diagnoses.page }} of {{ diagnosisPageCount() }}
+          </span>
+          <button
+            type="button"
+            class="next"
+            [disabled]="record.diagnoses.page >= diagnosisPageCount()"
+            (click)="goToDiagnosisPage(record.diagnoses.page + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    </section>
+
+    <section class="block" aria-labelledby="reports-heading">
+      <h3 id="reports-heading">Reports</h3>
+
+      @if (record.reports.items.length === 0) {
+        <p class="empty">No reports have been uploaded.</p>
+      } @else {
+        <ul class="reports">
+          @for (report of record.reports.items; track report.id) {
+            <li class="report" [attr.id]="'report-summary-' + report.id">
+              <span class="report-type">{{ contentTypeLabel(report.contentType) }}</span>
+              <span class="report-size">{{ formatFileSize(report.sizeBytes) }}</span>
+              <span class="report-date">
+                Uploaded {{ report.uploadedAtUtc | date: 'medium' }}
+              </span>
+              <app-report-actions [report]="report" />
+            </li>
+          }
+        </ul>
+      }
+
+      @if (record.reports.totalCount > record.reports.pageSize) {
+        <nav class="pager reports-pager" aria-label="Report pages">
+          <button
+            type="button"
+            class="previous"
+            [disabled]="record.reports.page <= 1"
+            (click)="goToReportPage(record.reports.page - 1)"
+          >
+            Previous
+          </button>
+          <span class="page-status">
+            Page {{ record.reports.page }} of {{ reportPageCount() }}
+          </span>
+          <button
+            type="button"
+            class="next"
+            [disabled]="record.reports.page >= reportPageCount()"
+            (click)="goToReportPage(record.reports.page + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    </section>
+  }
+</section>

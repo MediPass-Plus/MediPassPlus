@@ -82,7 +82,9 @@ dotnet test --no-build --configuration Release
 and, if `frontend/` changed:
 
 ```powershell
-npm test -- --watch=false
+$env:CI='true'
+npm test
+Remove-Item Env:CI
 npm run build
 ```
 

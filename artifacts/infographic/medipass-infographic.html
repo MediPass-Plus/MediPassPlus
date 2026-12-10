@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MediPass+ — DEPI Project Infographic</title>
+<link rel="stylesheet" href="slide.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.2 2.9 19a1.6 1.6 0 0 0 1.4 2.4h15.4a1.6 1.6 0 0 0 1.4-2.4L12 3.2Z"/><path d="M12 9.2v4.6"/><circle cx="12" cy="17.3" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 5.2 5.7v5.4c0 4.6 2.9 7.9 6.8 9.6 3.9-1.7 6.8-5 6.8-9.6V5.7L12 2.8Z"/><path d="m9.2 11.8 2 2 3.8-3.9"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7.2" height="7.2" rx="1.9"/><rect x="13.4" y="3.4" width="7.2" height="7.2" rx="1.9"/><rect x="3.4" y="13.4" width="7.2" height="7.2" rx="1.9"/><rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.9"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 8.8 4.8L12 12.6 3.2 7.8 12 3Z"/><path d="m3.2 12 8.8 4.8 8.8-4.8"/><path d="m3.2 16.2 8.8 4.8 8.8-4.8"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="6.2" height="6.2" rx="1.2"/><rect x="14.4" y="3.4" width="6.2" height="6.2" rx="1.2"/><rect x="3.4" y="14.4" width="6.2" height="6.2" rx="1.2"/><rect x="14.4" y="14.4" width="2.6" height="2.6" rx=".4"/><rect x="19" y="14.4" width="1.6" height="1.6" rx=".3"/><rect x="14.4" y="19" width="1.6" height="1.6" rx=".3"/><rect x="17.6" y="17.6" width="3" height="3" rx=".5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="15.6" rx="2.6"/><path d="M3.4 10.2h17.2M8 3v4M16 3v4"/><circle cx="8.4" cy="14.2" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="14.2" r=".9" fill="currentColor" stroke="none"/><circle cx="15.6" cy="14.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6.4" y="6.4" width="11.2" height="11.2" rx="2.2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.1"/><path d="M9 3v3.4M15 3v3.4M9 17.6V21M15 17.6V21M3 9h3.4M3 15h3.4M17.6 9H21M17.6 15H21"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.8 2.8L16.4 9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.8 12h4l2.4-5.8 4.4 11.6 2.4-5.8h5.2"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.2" width="14" height="17" rx="2.4"/><path d="M9.2 4.2V2.8h5.6v1.4"/><path d="M8.6 9.4h6.8M8.6 12.8h6.8M8.6 16.2h4.4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.8 7h9.4M17.6 7h2.6M3.8 17h2.6M10.8 17h9.4"/><circle cx="15.2" cy="7" r="2.2"/><circle cx="8.2" cy="17" r="2.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.8h7l5 5v13.4H6V2.8Z"/><path d="M13 2.8v5h5"/><path d="M9 13.2h6M9 16.6h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.4" y="10.2" width="15.2" height="10.6" rx="2.6"/><path d="M8 10.2V7.6a4 4 0 0 1 8 0v2.6"/><circle cx="12" cy="15.4" r="1.25" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.8" rx="7.6" ry="3"/><path d="M4.4 5.8v12.4c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3V5.8"/><path d="M4.4 12c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="4.4"/><path d="m11.5 12.5 8.3-8.3M16.2 7.8l2 2M18.8 5.2l2 2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.4 18.4h9.8a4 4 0 0 0 .6-7.95 5.5 5.5 0 0 0-10.7-1.1 4.5 4.5 0 0 0 .3 9.05Z"/></symbol>
+</svg>
+
+<div id="slide">
+  <div class="bg-grid"></div>
+  <div class="bloom bloom-a"></div>
+  <div class="bloom bloom-b"></div>
+  <div class="bloom bloom-c"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="depi-logo" src="depi-logo.png" alt="DEPI — Digital Egypt Pioneers Initiative">
+      <div class="wordmark">
+        <div class="depi">DEPI</div>
+        <div class="sub">Digital Egypt Pioneers Initiative</div>
+      </div>
+      <div class="brand-divider"></div>
+      <div class="track-pill">
+        <span class="dot"></span><span class="lab">Track</span><span class="val">Full Stack .NET</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="a">Graduation Project</div>
+      <div class="b">December 2026</div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-left">
+      <div class="eyebrow">Privacy-first medical history platform</div>
+      <h1>MediPass<span class="plus">+</span></h1>
+      <div class="subtitle">One permanent medical history — opened only for the visit <b>the patient approves.</b></div>
+    </div>
+    <aside class="glance">
+      <div class="g-head"><span class="g-lab">Project at a glance</span><span class="g-tag">Privacy by design</span></div>
+      <div class="stats">
+        <div class="stat"><div class="v">4</div><div class="k">User roles</div></div>
+        <div class="stat"><div class="v">63</div><div class="k">Functional reqs</div></div>
+        <div class="stat"><div class="v">40</div><div class="k">Non-functional reqs</div></div>
+        <div class="stat"><div class="v">24</div><div class="k">Use cases</div></div>
+      </div>
+      <div class="g-foot"><b>36</b> user stories &nbsp;·&nbsp; <b>6</b> back-end modules &nbsp;·&nbsp; <b>8</b> sprints to delivery</div>
+    </aside>
+  </section>
+
+  <div class="rail">
+    <div class="rail-line"></div>
+    <div class="rail-node" style="left:209px;--accent:#F07A2A">01</div>
+    <div class="rail-node" style="left:697px;--accent:#2457E6">02</div>
+    <div class="rail-node" style="left:1185px;--accent:#6D3DF5">03</div>
+    <div class="rail-node" style="left:1673px;--accent:#00A8E8">04</div>
+    <div class="rail-node" style="left:2161px;--accent:#12A15E">05</div>
+  </div>
+
+  <section class="cards">
+    <article class="card" style="--accent:#C96312;--tint:#FFF3E8;--tint-border:#FFDFC4;--grad:linear-gradient(90deg,#FFB067,#F07A2A)">
+      <div class="card-head">
+        <div class="icon-tile"><svg class="ico"><use href="#i-alert"/></svg></div>
+        <div><div class="kicker">The problem</div><h2>History in silos</h2><div class="lead">Care starts without the past.</div></div>
+      </div>
+      <div class="card-body">
+        <div class="bullets">
+          <div class="bullet">Earlier visits live on paper, or with another doctor.</div>
+          <div class="bullet">Anyone in the clinic can open the record.</div>
+          <div class="bullet">No one can prove who looked — or when.</div>
+          <div class="bullet">Every new doctor starts from zero.</div>
+        </div>
+        <div class="risk">
+          <div class="risk-lab">How it fails today</div>
+          <div class="risk-flow">
+            <div class="risk-chip"><svg class="ico"><use href="#i-file"/></svg>Paper files</div>
+            <div class="risk-arrow">→</div>
+            <div class="risk-chip"><svg class="ico"><use href="#i-grid"/></svg>Shared spreadsheets</div>
+            <div class="risk-arrow">→</div>
+            <div class="risk-chip risk-bad"><svg class="ico"><use href="#i-alert"/></svg>No audit</div>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><svg class="ico"><use href="#i-lock"/></svg> A sensitive record with no boundary.</div>
+    </article>
+
+    <article class="card" style="--accent:#1E4FD8;--tint:#EEF3FF;--tint-border:#D7E3FF;--grad:linear-gradient(90deg,#4F8BFF,#2457E6)">
+      <div class="card-head">
+        <div class="icon-tile"><svg class="ico"><use href="#i-shield"/></svg></div>
+        <div><div class="kicker">The solution</div><h2>Consent per visit</h2><div class="lead">One record. One approved window.</div></div>
+      </div>
+      <div class="card-body">
+        <div class="bullets">
+          <div class="bullet">A single permanent history per patient.</div>
+          <div class="bullet">The patient approves access, visit by visit.</div>
+          <div class="bullet">Every read is visible; access can end now.</div>
+          <div class="bullet">Staff run the schedule — never the record.</div>
+        </div>
+        <div class="roles-lab">Built for four roles</div>
+        <div class="roles">
+          <div class="role-chip"><svg class="ico"><use href="#i-user"/></svg>Patient</div>
+          <div class="role-chip"><svg class="ico"><use href="#i-pulse"/></svg>Doctor</div>
+          <div class="role-chip"><svg class="ico"><use href="#i-clipboard"/></svg>Clinic staff</div>
+          <div class="role-chip"><svg class="ico"><use href="#i-sliders"/></svg>Admin</div>
+        </div>
+      </div>
+      <div class="card-note"><svg class="ico"><use href="#i-shield"/></svg><div><b>No grant, no data</b> — re-checked in the database on every request.</div></div>
+    </article>
+    <article class="card" style="--accent:#5B2ED6;--tint:#F3EDFF;--tint-border:#E4D9FF;--grad:linear-gradient(90deg,#9A7BFF,#6D3DF5)">
+      <div class="card-head">
+        <div class="icon-tile"><svg class="ico"><use href="#i-grid"/></svg></div>
+        <div><div class="kicker">Core modules</div><h2>Six working parts</h2><div class="lead">One end-to-end flow.</div></div>
+      </div>
+      <div class="card-body">
+        <div class="modules">
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-user"/></svg></div><div><div class="mt">Accounts &amp; Identity</div><div class="ms">JWT · roles · lockout</div></div></div>
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-calendar"/></svg></div><div><div class="mt">Clinics &amp; Booking</div><div class="ms">search · slots · booking</div></div></div>
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-clipboard"/></svg></div><div><div class="mt">Staff &amp; Admin</div><div class="ms">schedule · check-in · counts</div></div></div>
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-qr"/></svg></div><div><div class="mt">Visit Access</div><div class="ms">QR · 6-digit code</div></div></div>
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-file"/></svg></div><div><div class="mt">Medical Record</div><div class="ms">diagnosis · reports</div></div></div>
+          <div class="module"><div class="mi"><svg class="ico"><use href="#i-lock"/></svg></div><div><div class="mt">Privacy &amp; Audit</div><div class="ms">grants · audit · encryption</div></div></div>
+        </div>
+      </div>
+      <div class="card-note"><svg class="ico"><use href="#i-database"/></svg><div><b>One system</b> — one API, one database, one audit trail.</div></div>
+    </article>
+
+    <article class="card" style="--accent:#007FB0;--tint:#E7F8FF;--tint-border:#C9EEFF;--grad:linear-gradient(90deg,#45D6FF,#00A8E8)">
+      <div class="card-head">
+        <div class="icon-tile"><svg class="ico"><use href="#i-layers"/></svg></div>
+        <div><div class="kicker">Architecture</div><h2>Modular monolith</h2><div class="lead">Clean layers. One database.</div></div>
+      </div>
+      <div class="card-body">
+        <div class="arch">
+          <div class="a-node"><div class="an">Angular SPA</div><div class="as">patient · doctor · staff · admin</div></div>
+          <div class="flow-arrow"><svg class="ico"><use href="#i-down"/></svg> HTTPS · JWT</div>
+          <div class="a-node api"><div class="an">ASP.NET Core Web API</div><div class="as">Domain · Application · Infrastructure</div></div>
+          <div class="flow-arrow"><svg class="ico"><use href="#i-down"/></svg> EF Core</div>
+          <div class="a-node"><div class="an">SQL Server</div><div class="as">identity · clinical · access · records · audit</div></div>
+          <div class="arch-foot"><b>Shared services</b> — grant checker · audit writer · Data Protection · private file store</div>
+        </div>
+      </div>
+      <div class="card-note"><svg class="ico"><use href="#i-cloud"/></svg><div><b>Deploy</b> — local or Docker; HTTPS is required for the camera.</div></div>
+    </article>
+
+    <article class="card" style="--accent:#0E8A4F;--tint:#E9F8F0;--tint-border:#CDEEDD;--grad:linear-gradient(90deg,#4FD08B,#12A15E)">
+      <div class="card-head">
+        <div class="icon-tile"><svg class="ico"><use href="#i-key"/></svg></div>
+        <div><div class="kicker">Access lifecycle</div><h2>A grant, not a login</h2><div class="lead">The privacy core, end to end.</div></div>
+      </div>
+      <div class="card-body">
+        <div class="steps">
+          <div class="step"><div class="sn">1</div><div><div class="st">Doctor starts the visit</div><div class="ss">Own appointment · today · checked in</div></div></div>
+          <div class="step"><div class="sn">2</div><div><div class="st">Patient approves on their phone</div><div class="ss">QR 128-bit · 2 min — or 6-digit code · 5 min · 5 tries</div></div></div>
+          <div class="step"><div class="sn">3</div><div><div class="st">A visit-scoped grant is created</div><div class="ss">1 doctor · 1 patient · 1 appointment</div></div></div>
+          <div class="step"><div class="sn">4</div><div><div class="st">The grant ends</div><div class="ss">+15 min after completion · 2 h cap · patient ends it now</div></div></div>
+          <div class="step"><div class="sn">5</div><div><div class="st">The next visit starts over</div><div class="ss">A fresh approval — an ended grant is never reused</div></div></div>
+        </div>
+      </div>
+      <div class="card-note"><svg class="ico"><use href="#i-lock"/></svg><div><b>Immediate</b> — the next request is refused.</div></div>
+    </article>
+  </section>
+
+  <section class="outcomes">
+    <div class="oc-lab"><svg class="ico"><use href="#i-check"/></svg><div><div class="t">Project outcomes</div><div class="s">what the team ships</div></div></div>
+    <div class="oc-items">
+      <div class="oc"><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span>Working app · 4 roles</div>
+      <div class="oc"><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span>Book → approve → diagnose → end</div>
+      <div class="oc"><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span>REST API + Swagger</div>
+      <div class="oc"><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span>Tests + GitHub Actions</div>
+      <div class="oc"><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span>D1–D6 docs + manual</div>
+    </div>
+  </section>
+  <section class="bottom">
+    <div class="panel timeline-card">
+      <div class="p-head">
+        <svg class="ico"><use href="#i-calendar"/></svg>
+        <div class="pt">Delivery</div><div class="pd"></div>
+        <div class="ps">6 Oct → 4 Dec 2026</div>
+        <div class="right">8 sprints</div>
+      </div>
+      <div class="milestones">
+        <div class="ms"><b>16 Oct</b>&nbsp;Docs</div>
+        <div class="ms"><b>23 Oct</b>&nbsp;Foundation</div>
+        <div class="ms"><b>6 Nov</b>&nbsp;Design</div>
+        <div class="ms"><b>20 Nov</b>&nbsp;Core complete</div>
+        <div class="ms"><b>27 Nov</b>&nbsp;Tests pass</div>
+        <div class="ms"><b>30 Nov</b>&nbsp;Code</div>
+        <div class="ms"><b>4 Dec</b>&nbsp;Final</div>
+      </div>
+      <div class="sprints">
+        <div class="sprint"><div class="sd">6–16 Oct</div><div class="sdot"></div><div class="ss">S0</div><div class="sg">Plan</div></div>
+        <div class="sprint"><div class="sd">16–23 Oct</div><div class="sdot"></div><div class="ss">S1</div><div class="sg">Foundation</div></div>
+        <div class="sprint"><div class="sd">23–30 Oct</div><div class="sdot"></div><div class="ss">S2</div><div class="sg">Core APIs</div></div>
+        <div class="sprint"><div class="sd">30 Oct–6 Nov</div><div class="sdot"></div><div class="ss">S3</div><div class="sg">Main flow</div></div>
+        <div class="sprint"><div class="sd">6–13 Nov</div><div class="sdot"></div><div class="ss">S4</div><div class="sg">Integrate</div></div>
+        <div class="sprint"><div class="sd">13–20 Nov</div><div class="sdot"></div><div class="ss">S5</div><div class="sg">Privacy</div></div>
+        <div class="sprint"><div class="sd">20–27 Nov</div><div class="sdot"></div><div class="ss">S6</div><div class="sg">Test</div></div>
+        <div class="sprint"><div class="sd">27 Nov–4 Dec</div><div class="sdot"></div><div class="ss">S7</div><div class="sg">Deliver</div></div>
+      </div>
+      <div class="t-note">
+        <div><b>Must-haves complete 20 Nov</b> · Sprint 6 is contingency · Stretch starts after every must-have</div>
+      </div>
+      <div class="deliverables">
+        <div class="dl-lab">Deliverables</div>
+        <div class="dl-items">
+          <span class="dl"><b>D1</b> Planning<span class="dld">16 Oct</span></span>
+          <span class="dl"><b>D2</b> Literature<span class="dld">16 Oct</span></span>
+          <span class="dl"><b>D3</b> Requirements<span class="dld">16 Oct</span></span>
+          <span class="dl"><b>D4</b> Design<span class="dld">6 Nov</span></span>
+          <span class="dl"><b>D5</b> Code + API<span class="dld">30 Nov</span></span>
+          <span class="dl"><b>D6</b> Final + manual<span class="dld">4 Dec</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel tech-card">
+      <div class="p-head">
+        <svg class="ico"><use href="#i-chip"/></svg>
+        <div class="pt">Stack</div><div class="pd"></div>
+        <div class="ps">named in the plan</div>
+      </div>
+      <div class="badges">
+        <div class="badge b-backend">ASP.NET Core</div>
+        <div class="badge b-backend">EF Core</div>
+        <div class="badge b-data">SQL Server</div>
+        <div class="badge b-front">Angular</div>
+        <div class="badge b-backend">Identity</div>
+        <div class="badge b-backend">JWT</div>
+        <div class="badge b-data">QRCoder</div>
+        <div class="badge b-data">Data Protection</div>
+        <div class="badge b-quality">Serilog</div>
+        <div class="badge b-quality">FluentValidation</div>
+        <div class="badge b-quality">xUnit</div>
+        <div class="badge b-quality">Swagger</div>
+        <div class="badge b-ops">GitHub Actions</div>
+        <div class="badge b-ops">Docker</div>
+        <div class="badge b-ops">Jira</div>
+      </div>
+      <div class="t-foot"><b>One repo</b> · protected main · CI on every pull request</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="repo"><svg class="ico"><use href="#i-code"/></svg>github.com/MediPass-Plus/MediPassPlus</div>
+    <div class="mid"><b>Stretch after must-haves:</b> chat · doctor 2FA · history search · calendar view</div>
+    <div class="end">D6 · Final delivery · 4 Dec 2026</div>
+  </footer>
+</div>
+</body>
+</html>
