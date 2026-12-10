@@ -27,6 +27,22 @@ host :5114 ──► api:8080 ──► sqlserver:1433
 The same topology is drawn in
 [`Diagrams/MediPass_Docker_Topology.png`](../../Diagrams/MediPass_Docker_Topology.png).
 
+### Scope of this page against D4
+
+This repository is the source of truth for the stack: `docker-compose.yml`, this page and the
+topology diagram (generated from `Diagrams/src/render_docker_topology.ps1`). The D4 design
+deliverable, `Documentations/MediPass+_System_Analysis_and_Design.docx`, is **not tracked in this
+repository** and is not in this branch, so no change here can update it.
+
+If D4 is refreshed, its deployment section needs four corrections that the document still lacks:
+
+- the one-shot `migrate` service, the three named volumes and the host port `${API_PORT:-5114}`
+  mapped to container port `8080`;
+- the Swagger JSON route `/swagger/v1/swagger.json`, not `/openapi/v1.json`;
+- the current migration count, 13 in `src/MediPassPlus.Infrastructure/Migrations/`, not 7;
+- the class diagram's user model per ADR-0003: no inheritance, `Doctor`/`ClinicStaff`/`Admin` are
+  1:1 profile rows.
+
 ## First run
 
 Prerequisites: Docker Desktop with the WSL 2 backend (or Docker Engine + Compose v2), about 4 GB of
