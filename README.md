@@ -39,7 +39,7 @@ MediPassPlus/
   frontend/             Angular application
   scripts/              Helper scripts
   Documentations/       Project documents (planning, requirements, design, reports)
-  Diagrams/             UML diagrams and the Gantt chart (PNG)
+  Diagrams/             UML diagrams, deployment topology and the Gantt chart (PNG)
   .github/              CI workflow and templates
 ```
 
@@ -180,7 +180,7 @@ The phone camera needs HTTPS (or localhost) to scan the QR code.
 
 - Project Planning and Management: `Documentations/`
 - Requirements Gathering: `Documentations/`
-- UML diagrams and the Gantt chart: `Diagrams/`
+- UML diagrams, deployment topology and the Gantt chart: `Diagrams/`
 - Deployment keys, the Data Protection ring and report storage: [`docs/operations/deployment-keys.md`](docs/operations/deployment-keys.md)
 - Docker Compose demo stack and troubleshooting: [`docs/operations/docker.md`](docs/operations/docker.md)
 - Rate limits, CORS, response headers, HTTPS and secret hygiene: [`docs/operations/platform-hardening.md`](docs/operations/platform-hardening.md)
