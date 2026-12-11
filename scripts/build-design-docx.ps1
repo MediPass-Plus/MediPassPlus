@@ -48,6 +48,25 @@ function Esc([string]$s) {
 
 # ---- inline rendering ---------------------------------------------------------------------------
 # **bold**, `code` and [text](url). Everything else is plain.
+#
+# A bold span may contain a code span (**From `.env`**), so the bold branch splits on the backtick
+# and renders the odd segments in Consolas: otherwise the backticks survive into the document as
+# literal characters.
+function BoldRuns([string]$text) {
+    $out = New-Object System.Text.StringBuilder
+    $segments = $text -split '`'
+    for ($k = 0; $k -lt $segments.Count; $k++) {
+        if ($segments[$k] -eq '') { continue }
+        if ($k % 2 -eq 0) {
+            [void]$out.Append('<w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve">' + (Esc $segments[$k]) + '</w:t></w:r>')
+        }
+        else {
+            [void]$out.Append('<w:r><w:rPr><w:b/><w:bCs/><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="19"/><w:szCs w:val="19"/><w:color w:val="333333"/></w:rPr><w:t xml:space="preserve">' + (Esc $segments[$k]) + '</w:t></w:r>')
+        }
+    }
+    return $out.ToString()
+}
+
 function Runs([string]$text) {
     $out = New-Object System.Text.StringBuilder
     $pattern = '\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\)'
@@ -58,7 +77,7 @@ function Runs([string]$text) {
             [void]$out.Append('<w:r><w:t xml:space="preserve">' + $plain + '</w:t></w:r>')
         }
         if ($m.Groups[1].Success) {
-            [void]$out.Append('<w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space="preserve">' + (Esc $m.Groups[1].Value) + '</w:t></w:r>')
+            [void]$out.Append((BoldRuns $m.Groups[1].Value))
         }
         elseif ($m.Groups[2].Success) {
             [void]$out.Append('<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="19"/><w:szCs w:val="19"/><w:color w:val="333333"/></w:rPr><w:t xml:space="preserve">' + (Esc $m.Groups[2].Value) + '</w:t></w:r>')
