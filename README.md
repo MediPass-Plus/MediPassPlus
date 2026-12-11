@@ -39,7 +39,7 @@ MediPassPlus/
   frontend/             Angular application
   scripts/              Helper scripts
   Documentations/       Project documents (planning, requirements, design, reports)
-  Diagrams/             UML diagrams and the Gantt chart (PNG)
+  Diagrams/             UML diagrams, deployment topology and the Gantt chart (PNG)
   .github/              CI workflow and templates
 ```
 
@@ -161,9 +161,18 @@ Seeders run automatically when the API starts in the Development environment.
 
 ```bash
 cd frontend
-npm install
-ng serve
+npm ci
+npm start
 ```
+
+The dev server runs on `http://localhost:4200` and calls the API on `http://localhost:5114` through
+`environment.apiBaseUrl`; the API's `Cors:AllowedOrigins` must name the Angular origin. There is no dev-server proxy.
+The footer shows `API connected` when the shell reaches the anonymous clinics endpoint. How to add a page or a service
+is in [`docs/development/frontend-guide.md`](docs/development/frontend-guide.md).
+
+The routed product screens are `/patient` (a Patient's own history plus the report upload) and `/doctor` (a Doctor
+opens a visit by appointment id, with the same report actions). Admin and Staff accounts can sign in but have no
+routed product screen yet.
 
 The phone camera needs HTTPS (or localhost) to scan the QR code.
 
@@ -171,10 +180,11 @@ The phone camera needs HTTPS (or localhost) to scan the QR code.
 
 - Project Planning and Management: `Documentations/`
 - Requirements Gathering: `Documentations/`
-- UML diagrams and the Gantt chart: `Diagrams/`
+- UML diagrams, deployment topology and the Gantt chart: `Diagrams/`
 - Deployment keys, the Data Protection ring and report storage: [`docs/operations/deployment-keys.md`](docs/operations/deployment-keys.md)
 - Docker Compose demo stack and troubleshooting: [`docs/operations/docker.md`](docs/operations/docker.md)
 - Rate limits, CORS, response headers, HTTPS and secret hygiene: [`docs/operations/platform-hardening.md`](docs/operations/platform-hardening.md)
+- Frontend shell, API service, error handling and the auth contract: [`docs/development/frontend-guide.md`](docs/development/frontend-guide.md)
 
 ## Working on the project
 

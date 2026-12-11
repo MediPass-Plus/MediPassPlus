@@ -1,0 +1,120 @@
+// Global base layer for the MediPass+ identity (ADR-0016).
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 20rem;
+  min-height: 100%;
+  font-family: var(--mp-font-sans);
+  font-size: var(--mp-font-size-md);
+  line-height: var(--mp-line-height-normal);
+  color: var(--mp-color-text);
+  background: var(--mp-color-page);
+  text-rendering: optimizelegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--mp-color-text);
+  font-weight: var(--mp-font-weight-semibold);
+  line-height: var(--mp-line-height-tight);
+}
+
+h1 {
+  font-size: var(--mp-font-size-3xl);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--mp-font-size-2xl);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--mp-font-size-lg);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--mp-color-primary);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--mp-color-primary-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mp-color-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--mp-color-text);
+  background: var(--mp-blue-100);
+}
+
+.mp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

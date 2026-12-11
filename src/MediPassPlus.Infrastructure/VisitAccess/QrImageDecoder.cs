@@ -1,12 +1,11 @@
 using MediPassPlus.Application.VisitAccess;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using ZXing;
 
 namespace MediPassPlus.Infrastructure.VisitAccess;
 
 /// <summary>
-/// Decodes a QR code from an uploaded camera image in memory with ZXing.Net and ImageSharp. Corrupt, unsupported or
+/// Decodes a QR code from an uploaded camera image in memory with ZXing.Net and SkiaSharp. Corrupt, unsupported or
 /// QR-free images answer null instead of an exception, so the caller can return one stable refusal (MP-97).
 /// </summary>
 public sealed class QrImageDecoder : IQrImageDecoder
@@ -21,9 +20,13 @@ public sealed class QrImageDecoder : IQrImageDecoder
 
         try
         {
-            using var bitmap = Image.Load<Rgba32>(image);
+            using var bitmap = SKBitmap.Decode(image.ToArray());
+            if (bitmap is null)
+            {
+                return null;
+            }
 
-            var reader = new ZXing.ImageSharp.BarcodeReader<Rgba32>
+            var reader = new ZXing.SkiaSharp.BarcodeReader
             {
                 AutoRotate = true
             };
@@ -33,13 +36,9 @@ public sealed class QrImageDecoder : IQrImageDecoder
 
             return reader.Decode(bitmap)?.Text;
         }
-        catch (ImageFormatException)
-        {
-            // Unknown format or corrupt content: the upload is not a usable image.
-            return null;
-        }
         catch (ArgumentException)
         {
+            // Not an image, or an image whose dimensions Skia cannot represent.
             return null;
         }
         catch (NotSupportedException)

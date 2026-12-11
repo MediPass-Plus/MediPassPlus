@@ -24,6 +24,8 @@ be resolved by the team, not silently.
 | [0013](0013-observability-health-logging-and-ci-gates.md) | Built-in structured logging, correlation ids, `/health` and CI gates | Proposed (2026-11-17) | Logging, health endpoint, CI |
 | [0014](0014-staff-schedule-appointment-id.md) | Staff schedule returns the appointment id with the four FR-STF-04 fields | **Accepted** (2026-11-18) | Staff schedule contract, MP-41 refusal tests |
 | [0015](0015-record-scoped-report-routes.md) | Record-scoped report routes and record-level grant scope | **Accepted** (2026-11-21) | MP-47 upload, MP-48 download, Record module |
+| [0016](0016-frontend-visual-identity.md) | Frontend visual identity and shared design tokens | **Accepted** (2026-12-07) | Every frontend PR, `frontend/src/styles/` |
+| [0017](0017-browser-token-storage.md) | Browser token storage and refresh behaviour | **Accepted** (2026-12-10) | `frontend/src/app/auth/`, every authorized frontend call, MP-57 |
 
 ## How to use these records
 
@@ -50,6 +52,8 @@ password policy keeps the stricter upper/lower/digit/symbol rule and the lockout
 that day). Resolved on 2026-11-16: refresh tokens are a hashed single-use row with rotation, a seven-day lifetime, a
 thirty-day session cap, replay revoking every live token, and an idempotent logout (ADR-0003 decision 4, MP-31);
 ADR-0003 was left open only on the user-model shape. Resolved on 2026-11-18: the staff schedule keeps
-`appointmentId` alongside the four FR-STF-04 patient-data fields (ADR-0014, MP-41). Resolved on 2026-12-10: the user
-model is `ApplicationUser` plus 1:1 profile tables for `Doctor`, `ClinicStaff` and `Admin`, with no TPH subclasses and
-no patient profile table (ADR-0003 accepted).
+`appointmentId` alongside the four FR-STF-04 patient-data fields (ADR-0014, MP-41). Resolved on
+2026-12-07: the frontend visual identity and shared design tokens are accepted (ADR-0016). Resolved on
+2026-12-10: the browser keeps the token pair in `sessionStorage`, refreshes once on `401` and returns to login when
+the refresh is refused (ADR-0017, MP-57), and the user model is `ApplicationUser` plus 1:1 profile tables for
+`Doctor`, `ClinicStaff` and `Admin`, with no TPH subclasses and no patient profile table (ADR-0003 accepted).

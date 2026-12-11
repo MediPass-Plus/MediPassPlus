@@ -1,0 +1,54 @@
+<section class="records-screen" aria-labelledby="visit-records-heading">
+  @if (appointmentId(); as id) {
+    <header class="mp-page-header">
+      <p class="mp-eyebrow">Doctor · Appointment {{ id }}</p>
+      <h1 id="visit-records-heading" class="mp-page-header__title">Visit record</h1>
+      <p class="mp-page-header__subtitle">
+        The record is readable only while the patient-approved access grant for this visit is
+        active. Every read is audited.
+      </p>
+      <p class="records-screen__actions">
+        <a class="records-screen__link" routerLink="/doctor/visits">Open another visit</a>
+      </p>
+    </header>
+
+    <app-record-history-view
+      viewer="doctor"
+      [appointmentId]="id"
+      (loaded)="onHistoryLoaded($event)"
+    />
+
+    <app-report-upload-view [recordId]="medicalRecordId()" (uploaded)="onUploaded()" />
+  } @else {
+    <header class="mp-page-header">
+      <p class="mp-eyebrow">Doctor</p>
+      <h1 id="visit-records-heading" class="mp-page-header__title">Open a visit</h1>
+      <p class="mp-page-header__subtitle">
+        Enter the appointment id of a checked-in visit the patient has approved. The server refuses
+        a visit without an active grant.
+      </p>
+    </header>
+
+    <form class="visit-picker" (submit)="openVisit($event)" novalidate>
+      <div class="visit-picker__field">
+        <label class="visit-picker__label" for="visit-appointment-id">Appointment id</label>
+        <input
+          id="visit-appointment-id"
+          class="visit-picker__control"
+          name="appointmentId"
+          type="number"
+          min="1"
+          inputmode="numeric"
+          [value]="appointmentInput()"
+          (input)="onAppointmentInput($event)"
+        />
+      </div>
+
+      @if (inputError(); as message) {
+        <p class="visit-picker__error" role="alert">{{ message }}</p>
+      }
+
+      <button class="visit-picker__button" type="submit">Open visit</button>
+    </form>
+  }
+</section>
