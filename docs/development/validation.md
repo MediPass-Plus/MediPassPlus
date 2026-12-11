@@ -66,7 +66,7 @@ An unhandled exception returns **500** with a generic `ProblemDetails` — no ex
 | Code | When |
 |---|---|
 | 400 | Validation failure, malformed body |
-| 401 | Missing, invalid or expired token (once ADR-0003 lands) |
+| 401 | Missing, invalid or expired token |
 | 403 | Wrong role, no active grant, expired or ended grant |
 | 404 | Unknown resource |
 | 429 | Rate limited (ADR-0007) |
