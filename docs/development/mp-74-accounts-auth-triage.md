@@ -4,8 +4,9 @@ This record closes the verification step of MP-74 ("T6 Accounts auth, refresh an
 each step of the ticket to the integration test that already proves it, records the CI evidence, and states
 why no production or test change was needed.
 
-Requirement coverage: FR-ACC-01..09, NFR-SEC-02, NFR-SEC-03, NFR-SEC-10. ADR-0003 is Proposed only on the
-user-model shape; the password policy, the lockout and the refresh-token design are settled and amended
+Requirement coverage: FR-ACC-01..09, NFR-SEC-02, NFR-SEC-03, NFR-SEC-10. ADR-0003 was Proposed on the
+user-model shape when this record was written and was accepted on 2026-12-10 with the profile-table shape; the password
+policy, the lockout and the refresh-token design are settled and amended
 (2026-11-13, 2026-11-16, 2026-11-28). The ticket's triage note forbids duplicating MP-44, MP-45, MP-55 or MP-97,
 and the release-candidate run belongs to MP-86, not this ticket.
 

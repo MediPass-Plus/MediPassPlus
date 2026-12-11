@@ -1,9 +1,11 @@
 # ADR-0003: ASP.NET Core Identity with JWT authorization
 
-- **Status:** Proposed (blocked on the user-model shape only; see the open sub-decision at the end. The password
-  policy, the 15-minute lockout, the refresh-token design and patient-only registration are settled — the refresh
-  token by MP-31 on 2026-11-16 and registration by MP-21 on 2026-11-28, both recorded below.)
-- **Date:** 2026-10-29
+- **Status:** **Accepted** (2026-12-10). The user-model shape was the only open sub-decision and is settled to
+  `ApplicationUser` plus 1:1 profile tables, the shape the merged code runs; see "User-model shape settled" at the
+  end. The password policy, the 15-minute lockout, the refresh-token design and patient-only registration were
+  settled earlier — the refresh token by MP-31 on 2026-11-16 and registration by MP-21 on 2026-11-28, both recorded
+  below.
+- **Date:** 2026-10-29 (accepted 2026-12-10, recorded by Azza Ibrahem)
 - **Affects:** Accounts module, every authorized endpoint, class diagram (D4), database baseline
 
 ## Context
@@ -114,7 +116,8 @@ Gaps:
 - **Refresh tokens:** there is no refresh-token table, rotation, revocation or endpoint; `RefreshTokenDays` is unused.
   FR-ACC-06 is not implemented. **Closed by MP-31 on 2026-11-16; see decision 4 and the confirmation below.**
 - **User model:** the code uses one `ApplicationUser` plus a `Doctor` profile table and a duplicate `Role` string. The
-  TPH-vs-profile sub-decision and the single source of truth for roles remain unresolved.
+  TPH-vs-profile sub-decision and the single source of truth for roles remain unresolved. **Closed on 2026-12-10: the
+  profile-table shape is the decision; see "User-model shape settled" below.**
 - **Role assignment:** registration accepts `Patient` only (closed by MP-21 on 2026-11-28; see the confirmation
   below). `Admin`, `Doctor` and `Staff` are refused before any row is written, and those accounts are created by an
   administrator through the admin endpoints (FR-ACC-03).
@@ -144,19 +147,47 @@ admin dashboard already read Identity's roles, and dropping the column is a sepa
 `AuthEndpointTests`, `AccountAuthorizationMatrixTests` and `AuthRegistrationTests` cover the refusal for every casing,
 the absent account and the admin-created non-patient that owns no record.
 
-## Open sub-decision (blocks the Accounts PR, not the ADR)
+## User-model shape settled (2026-12-10)
 
-- **User model shape:** TPH subclasses (`Patient`, `Doctor`, `ClinicStaff`, `Admin` inheriting `ApplicationUser`, one
-  `AspNetUsers` table with a discriminator) — matches the existing class diagram and needs a diagram field rename; or
-  `ApplicationUser` + 1:1 profile tables (`PatientProfile.DateOfBirth/Phone`, `DoctorProfile.Specialty/ClinicId`,
-  `StaffProfile.ClinicId`) — cleaner for Identity, but redraws part 1. **Recommendation: TPH**, with tests asserting the
-  subtype and the Identity role never disagree.
+The last open sub-decision — TPH subclasses versus 1:1 profile tables — is settled to **`ApplicationUser` plus 1:1
+profile tables**, because that is the shape the merged code runs and the team accepted the running model instead of
+redrawing it. Accepted on 2026-12-10; recorded in this repository by Azza Ibrahem.
+
+What the code does, and therefore what this decision now says:
+
+- `ApplicationUser : IdentityUser<Guid>` is the only entity derived from Identity, mapped by `IdentityDbContext` to
+  `identity.Users` (`IdentityModelBuilderExtensions`). There is no TPH discriminator and no subclass of
+  `ApplicationUser` anywhere in `Domain` or `Infrastructure`.
+- Each privileged role owns a 1:1 profile table with a unique `UserId`: `clinical.Doctors` (`Specialty`,
+  `ClinicId`), `staffadmin.ClinicStaff` (`ClinicId`) and `staffadmin.Admins`. Each one maps
+  `HasOne<ApplicationUser>()` with `DeleteBehavior.Restrict`, and `DoctorConfiguration`,
+  `ClinicStaffConfiguration` and `AdminConfiguration` each declare a unique index on `UserId`.
+- A patient owns no profile table at all: the patient *is* the `ApplicationUser` holding the `Patient` Identity role,
+  and the medical record hangs off that account (`records.MedicalRecords`, unique `PatientId`).
+- The Identity role is the single source of truth for authorization, the JWT role claim and the admin dashboard
+  (`AdminDashboardService` joins `UserRoles` to `Roles` and groups by the canonical `Role.Name`). `ApplicationUser.Role`
+  is a duplicate string that only the demo seeder still fills: registration does not write it, nothing reads it to make
+  an authorization decision, and dropping it is a separate cleanup.
+
+Consequences for the design artifacts (D4):
+
+- The class diagram keeps one `ApplicationUser` and draws `Doctor`, `ClinicStaff` and `Admin` as profile classes
+  linked 1:1 by `UserId`. None of them, and not `Patient`, inherits from `ApplicationUser`.
+- Part 1 of the old diagram drew the opposite: `Patient`, `Admin`, `ClinicStaff` and `Doctor` were subclasses
+  (hollow-triangle inheritance) of `ApplicationUser`, whose box still carried `passwordHash`, `failedLogins` and
+  `lockoutEnd`. Part 1 is redrawn in this change (`Diagrams/MediPass_Class_Diagram_Part1_Users_Clinics.png`, generated
+  from `Diagrams/src/render_class_diagram_part1.ps1`). `Diagrams/MediPass_Class_Diagram_Full.png` repeats the same
+  cluster and still has to follow, together with the copies in D4.
+- `Patient` is not a class: the patient *is* the `ApplicationUser` holding the `Patient` role, and `PhoneNumber` is
+  inherited from Identity, so there is no separate `patient.phone` to draw. `dateOfBirth` has no counterpart in the
+  code today, so keeping it in the diagram would show a field that is not implemented.
 
 ## Consequences
 
 - `passwordHash`, `failedLogins`, `lockoutEnd` disappear from the diagram; Identity's `PasswordHash`,
   `AccessFailedCount`, `LockoutEnd` take their place.
-- `Patient`'s duplicate phone fields (`phoneNumber` inherited + `phone`) must be resolved to one source.
+- A patient owns no profile row, so there is no inherited-`PhoneNumber`-versus-`phone` duplicate to resolve: `Phone`
+  belongs to `Clinic`, and an account's only phone number is Identity's `PhoneNumber`.
 - `identity.RefreshTokens` gains one row per login and per rotation, and the API never deletes them. A retention job
   must remove expired and revoked rows; the `ExpiresAtUtc` index exists so that job can scan instead of reading the
   table whole.
@@ -165,5 +196,5 @@ the absent account and the admin-created non-patient that owns no record.
 
 ## Conflict check
 
-No conflict with requirements; the proposal aligns with the planning document and NFR-SEC-02.
+No conflict with requirements; the decision aligns with the planning document and NFR-SEC-02.
 Conflict only with the class diagram's hand-rolled identity fields (design artifact to update).
