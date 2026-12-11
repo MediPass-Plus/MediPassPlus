@@ -1,8 +1,9 @@
 # MediPass+ project infographic (D6)
 
-One 16:9 slide that summarises the MediPass+ DEPI graduation project. Every fact comes from the two
-tracked deliverables: `Documentations/MediPass_Requirements_Gathering.docx` and
-`Documentations/MediPass+_Project_Planning_and_Management.docx`.
+One 16:9 slide that summarises the MediPass+ DEPI graduation project. Requirements and delivery
+facts come from the tracked deliverables (`Documentations/MediPass_Requirements_Gathering.docx`
+and `Documentations/MediPass+_Project_Planning_and_Management.docx`); the stack card reflects
+the built repository.
 
 ## Files
 
