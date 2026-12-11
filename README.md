@@ -181,6 +181,7 @@ The phone camera needs HTTPS (or localhost) to scan the QR code.
 - Project Planning and Management: `Documentations/`
 - Requirements Gathering: `Documentations/`
 - UML diagrams, deployment topology and the Gantt chart: `Diagrams/`
+- System analysis and design, the consolidated D4 description written from the code: [`docs/design/system-analysis-and-design.md`](docs/design/system-analysis-and-design.md)
 - Deployment keys, the Data Protection ring and report storage: [`docs/operations/deployment-keys.md`](docs/operations/deployment-keys.md)
 - Docker Compose demo stack and troubleshooting: [`docs/operations/docker.md`](docs/operations/docker.md)
 - Rate limits, CORS, response headers, HTTPS and secret hygiene: [`docs/operations/platform-hardening.md`](docs/operations/platform-hardening.md)
